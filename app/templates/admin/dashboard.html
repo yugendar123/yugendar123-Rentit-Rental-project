@@ -1,0 +1,204 @@
+{% extends "dashboard_base.html" %}
+{% from "components/_icons.html" import icon_users, icon_box, icon_calendar, icon_swap, icon_chart, icon_shield, icon_sparkles %}
+{% from "components/_status_badge.html" import status_badge %}
+{% block title %}Admin Console — RentIt{% endblock %}
+
+{% block sidebar_links %}{% include "admin/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="dash-hero admin-theme">
+  <div>
+    <span class="dash-hero-pill">
+      {{ icon_shield("icon icon-sm") }}
+      {% if metrics.flagged_listings > 0 %}
+        {{ metrics.flagged_listings }} flagged listing{% if metrics.flagged_listings != 1 %}s{% endif %} require review
+      {% else %}
+        Platform healthy · {{ metrics.active_users }} active accounts
+      {% endif %}
+    </span>
+    <h1>Admin Oversight Console</h1>
+    <p>Monitor user growth, moderate marketplace content, and inspect every booking lifecycle across RentIt.</p>
+  </div>
+  <div class="dash-hero-actions">
+    <a href="/admin/users" class="btn btn-hero-glass">Manage Users</a>
+    <a href="/admin/listings" class="btn btn-primary">Moderate Listings</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card accent-navy">
+    <span class="kpi-icon navy">{{ icon_users("icon icon-lg") }}</span>
+    <div>
+      <div class="kpi-label">Total Users</div>
+      <div class="kpi-value tabular">{{ metrics.total_users }}</div>
+      <div class="kpi-meta">{{ metrics.total_owners }} owners · {{ metrics.total_renters }} renters</div>
+    </div>
+  </div>
+  <div class="kpi-card accent-teal">
+    <span class="kpi-icon teal">{{ icon_box("icon icon-lg") }}</span>
+    <div>
+      <div class="kpi-label">Active Listings</div>
+      <div class="kpi-value tabular">{{ metrics.active_listings }}</div>
+      <div class="kpi-meta">{{ metrics.total_listings }} total · {{ metrics.flagged_listings }} flagged</div>
+    </div>
+  </div>
+  <div class="kpi-card accent-amber">
+    <span class="kpi-icon amber">{{ icon_calendar("icon icon-lg") }}</span>
+    <div>
+      <div class="kpi-label">Pending Requests</div>
+      <div class="kpi-value tabular">{{ metrics.pending_bookings }}</div>
+      <div class="kpi-meta">Of {{ metrics.total_bookings }} total bookings</div>
+    </div>
+  </div>
+  <div class="kpi-card accent-sky">
+    <span class="kpi-icon sky">{{ icon_swap("icon icon-lg") }}</span>
+    <div>
+      <div class="kpi-label">Ongoing Rentals</div>
+      <div class="kpi-value tabular">{{ metrics.ongoing_bookings }}</div>
+      <div class="kpi-meta">{{ metrics.completed_bookings }} completed</div>
+    </div>
+  </div>
+</div>
+
+{% set u_total = metrics.total_users if metrics.total_users > 0 else 1 %}
+{% set l_total = metrics.total_listings if metrics.total_listings > 0 else 1 %}
+{% set b_total = metrics.total_bookings if metrics.total_bookings > 0 else 1 %}
+{% set admin_count = metrics.total_users - metrics.total_owners - metrics.total_renters %}
+
+<div class="analytics-grid tri">
+  <div class="card card-compact">
+    <h2 class="card-title">{{ icon_users("icon text-teal") }} User Role Mix</h2>
+    <div class="metric-bar-list">
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Renters</span><span class="tabular text-muted">{{ metrics.total_renters }}</span></div>
+        <div class="metric-track"><div class="metric-fill teal" style="width: {{ (metrics.total_renters / u_total) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Owners</span><span class="tabular text-muted">{{ metrics.total_owners }}</span></div>
+        <div class="metric-track"><div class="metric-fill terra" style="width: {{ (metrics.total_owners / u_total) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Administrators</span><span class="tabular text-muted">{{ admin_count }}</span></div>
+        <div class="metric-track"><div class="metric-fill indigo" style="width: {{ (admin_count / u_total) * 100 }}%;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-compact">
+    <h2 class="card-title">{{ icon_box("icon text-terra") }} Listing Health</h2>
+    <div class="metric-bar-list">
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Active &amp; Approved</span><span class="tabular text-muted">{{ listing_breakdown.active }}</span></div>
+        <div class="metric-track"><div class="metric-fill green" style="width: {{ (listing_breakdown.active / l_total) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Inactive (Owner)</span><span class="tabular text-muted">{{ listing_breakdown.inactive }}</span></div>
+        <div class="metric-track"><div class="metric-fill navy" style="width: {{ (listing_breakdown.inactive / l_total) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Flagged / Removed</span><span class="tabular text-muted">{{ listing_breakdown.flagged + listing_breakdown.removed }}</span></div>
+        <div class="metric-track"><div class="metric-fill rose" style="width: {{ ((listing_breakdown.flagged + listing_breakdown.removed) / l_total) * 100 }}%;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-compact">
+    <h2 class="card-title">{{ icon_chart("icon text-teal") }} Booking Distribution</h2>
+    <div class="metric-bar-list">
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Pending</span><span class="tabular text-muted">{{ booking_breakdown.pending }}</span></div>
+        <div class="metric-track"><div class="metric-fill amber" style="width: {{ (booking_breakdown.pending / b_total) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Approved &amp; Handed Over</span><span class="tabular text-muted">{{ booking_breakdown.approved + booking_breakdown.handed_over }}</span></div>
+        <div class="metric-track"><div class="metric-fill sky" style="width: {{ ((booking_breakdown.approved + booking_breakdown.handed_over) / b_total) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Returned / Rejected</span><span class="tabular text-muted">{{ booking_breakdown.returned + booking_breakdown.rejected }}</span></div>
+        <div class="metric-track"><div class="metric-fill teal" style="width: {{ ((booking_breakdown.returned + booking_breakdown.rejected) / b_total) * 100 }}%;"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="table-card mb-4">
+  <div class="table-card-header">
+    <h2 style="font-size: 1.05rem;">Recent Platform Bookings</h2>
+    <a href="/admin/bookings" class="text-sm fw-700">View all bookings →</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Product</th>
+          <th>Owner</th>
+          <th>Renter</th>
+          <th>Dates</th>
+          <th>Total</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in recent_bookings %}
+          <tr>
+            <td class="text-muted tabular">#{{ b.id }}</td>
+            <td class="fw-700">{{ b.listing.name }}</td>
+            <td>{{ b.listing.owner.full_name }}</td>
+            <td>{{ b.renter.full_name }}</td>
+            <td class="tabular">{{ b.start_date | date_fmt }} – {{ b.end_date | date_fmt }}</td>
+            <td class="fw-700 tabular text-terra">{{ b.total_price | currency }}</td>
+            <td>{{ status_badge(b.status) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="table-card">
+  <div class="table-card-header">
+    <h2 style="font-size: 1.05rem;">Recently Published Listings</h2>
+    <a href="/admin/listings" class="text-sm fw-700">Moderate all →</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Owner</th>
+          <th>Category</th>
+          <th>Rate</th>
+          <th>Moderation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in recent_listings %}
+          <tr>
+            <td>
+              <div class="table-product">
+                <img src="{{ item.image_url }}" alt="{{ item.name }}" class="table-thumb">
+                <a href="/listings/{{ item.id }}" class="fw-700" style="color: var(--navy-900);">{{ item.name }}</a>
+              </div>
+            </td>
+            <td>{{ item.owner.full_name }}</td>
+            <td>{{ item.category }}</td>
+            <td class="tabular">{{ item.rental_rate | currency }} / {{ item.rate_unit }}</td>
+            <td>
+              {% if item.moderation_status == 'approved' and item.is_active %}
+                <span class="badge badge-approved">Active</span>
+              {% elif item.moderation_status == 'flagged' %}
+                <span class="badge badge-flagged">Flagged</span>
+              {% elif item.moderation_status == 'removed' %}
+                <span class="badge badge-removed">Removed</span>
+              {% else %}
+                <span class="badge badge-inactive">Inactive</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

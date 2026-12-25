@@ -1,0 +1,64 @@
+{% extends "dashboard_base.html" %}
+{% from "components/_status_badge.html" import status_badge %}
+{% block title %}All Bookings — Admin Console — RentIt{% endblock %}
+
+{% block sidebar_links %}{% include "admin/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="dashboard-topbar">
+  <div>
+    <h1>Platform-Wide Bookings</h1>
+    <p>Read-only oversight of every booking request and rental stage across RentIt.</p>
+  </div>
+</div>
+
+<nav class="tab-bar" aria-label="Filter platform bookings">
+  <a href="/admin/bookings" class="tab-link {% if not status_filter %}active{% endif %}">All</a>
+  <a href="/admin/bookings?status=pending" class="tab-link {% if status_filter == 'pending' %}active{% endif %}">Pending</a>
+  <a href="/admin/bookings?status=approved" class="tab-link {% if status_filter == 'approved' %}active{% endif %}">Approved</a>
+  <a href="/admin/bookings?status=handed_over" class="tab-link {% if status_filter == 'handed_over' %}active{% endif %}">Handed Over</a>
+  <a href="/admin/bookings?status=returned" class="tab-link {% if status_filter == 'returned' %}active{% endif %}">Returned</a>
+  <a href="/admin/bookings?status=rejected" class="tab-link {% if status_filter == 'rejected' %}active{% endif %}">Rejected</a>
+</nav>
+
+<div class="table-card">
+  {% if bookings %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Owner</th>
+            <th>Renter</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Duration</th>
+            <th>Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td class="text-muted tabular">#{{ b.id }}</td>
+              <td class="fw-700">{{ b.listing.name }}</td>
+              <td>{{ b.listing.owner.full_name }}</td>
+              <td>{{ b.renter.full_name }}</td>
+              <td class="tabular">{{ b.start_date | date_fmt }}</td>
+              <td class="tabular">{{ b.end_date | date_fmt }}</td>
+              <td class="tabular">{{ b.rental_duration }} day{% if b.rental_duration != 1 %}s{% endif %}</td>
+              <td class="fw-700 tabular">{{ b.total_price | currency }}</td>
+              <td>{{ status_badge(b.status) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="padding: 40px 24px; text-align: center;">
+      <p class="text-muted">No bookings match this filter.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

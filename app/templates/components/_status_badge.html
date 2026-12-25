@@ -1,0 +1,29 @@
+{% macro status_badge(status) %}
+<span class="badge badge-{{ status }}">
+  <span class="badge-dot" aria-hidden="true"></span>
+  {{ status | status_label }}
+</span>
+{% endmacro %}
+
+{% macro booking_stepper(status) %}
+<div class="stepper" role="list" aria-label="Booking lifecycle status">
+  {% if status == 'rejected' %}
+    <span class="stepper-node done" role="listitem">Pending</span>
+    <span class="stepper-arrow" aria-hidden="true">→</span>
+    <span class="stepper-node rejected" role="listitem">✕ Rejected</span>
+  {% else %}
+    {% set order = ['pending', 'approved', 'handed_over', 'returned'] %}
+    {% set labels = {'pending': 'Pending', 'approved': 'Approved', 'handed_over': 'Handed Over', 'returned': 'Returned'} %}
+    {% set current_idx = order.index(status) if status in order else 0 %}
+    {% for step in order %}
+      {% set idx = loop.index0 %}
+      <span class="stepper-node {% if idx < current_idx %}done{% elif idx == current_idx %}current {{ step }}{% endif %}" role="listitem">
+        {% if idx < current_idx %}✓ {% endif %}{{ labels[step] }}
+      </span>
+      {% if not loop.last %}
+        <span class="stepper-arrow" aria-hidden="true">→</span>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</div>
+{% endmacro %}

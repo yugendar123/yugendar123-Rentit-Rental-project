@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Access Denied (403) — RentIt{% endblock %}
+
+{% block content %}
+<div class="error-wrap">
+  <div class="error-code">403</div>
+  <h1 style="font-size: 1.7rem; margin-bottom: 10px;">Access Denied</h1>
+  <p class="text-muted mb-4">{{ error_detail or "You don't have permission to access this page or perform this action." }}</p>
+  <div class="flex-gap" style="justify-content: center;">
+    <a href="/" class="btn btn-primary">Return Home</a>
+    <a href="/listings" class="btn btn-outline">Browse Listings</a>
+  </div>
+</div>
+{% endblock %}

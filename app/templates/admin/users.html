@@ -1,0 +1,91 @@
+{% extends "dashboard_base.html" %}
+{% from "components/_icons.html" import icon_search %}
+{% block title %}Manage Users — Admin Console — RentIt{% endblock %}
+
+{% block sidebar_links %}{% include "admin/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="dashboard-topbar">
+  <div>
+    <h1>User Accounts</h1>
+    <p>Review registered Renters, Owners, and Administrators and control account status.</p>
+  </div>
+</div>
+
+<div class="search-card mb-3">
+  <form method="get" action="/admin/users" class="flex-gap" style="align-items: end;">
+    <div class="filter-field" style="flex: 1; min-width: 220px;">
+      <label for="q">Search Name or Email</label>
+      <input type="search" id="q" name="q" class="form-control" value="{{ filters.q }}" placeholder="Search users...">
+    </div>
+    <div class="filter-field" style="min-width: 170px;">
+      <label for="role">Role</label>
+      <select id="role" name="role" class="form-select">
+        <option value="">All Roles</option>
+        <option value="owner" {% if filters.role == 'owner' %}selected{% endif %}>Owners</option>
+        <option value="renter" {% if filters.role == 'renter' %}selected{% endif %}>Renters</option>
+        <option value="admin" {% if filters.role == 'admin' %}selected{% endif %}>Admins</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-teal" style="height: 41px;">{{ icon_search("icon icon-sm") }} Filter</button>
+    {% if filters.q or filters.role %}
+      <a href="/admin/users" class="btn btn-outline" style="height: 41px;">Reset</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>User</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Joined</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td class="text-muted tabular">#{{ u.id }}</td>
+            <td>
+              <div class="flex-gap" style="gap: 10px;">
+                <span class="avatar-circle {{ u.role }}">{{ u.initials }}</span>
+                <span class="fw-700">{{ u.full_name }}</span>
+              </div>
+            </td>
+            <td>{{ u.email }}</td>
+            <td><span class="badge badge-role {{ u.role }}">{{ u.display_role }}</span></td>
+            <td class="tabular">{{ u.created_at | date_fmt }}</td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge badge-approved">Active</span>
+              {% else %}
+                <span class="badge badge-removed">Deactivated</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.id != current_user.id %}
+                <form method="post" action="/admin/users/{{ u.id }}/toggle-active">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  {% if u.is_active %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>
+                  {% else %}
+                    <button type="submit" class="btn btn-teal btn-sm">Activate</button>
+                  {% endif %}
+                </form>
+              {% else %}
+                <span class="text-xs text-muted">Current Admin</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

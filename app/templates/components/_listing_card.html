@@ -1,0 +1,49 @@
+{% from "components/_icons.html" import icon_pin, icon_tag, icon_arrow_right, icon_heart %}
+{% macro listing_card(item, booked_today_ids=(), saved_listing_ids=(), current_user=None, csrf_token="") %}
+<article class="listing-card">
+  <a href="/listings/{{ item.id }}" class="listing-thumb" aria-label="View {{ item.name }}">
+    <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy">
+    {% if item.id in booked_today_ids %}
+      <span class="thumb-badge booked">Booked Today</span>
+    {% else %}
+      <span class="thumb-badge avail">Available</span>
+    {% endif %}
+  </a>
+  {% if current_user %}
+    {% set is_saved = item.id in saved_listing_ids %}
+    <form method="post" action="/wishlist/{{ item.id }}{% if is_saved %}/remove{% endif %}" class="wishlist-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="save-listing-btn{% if is_saved %} saved{% endif %}" aria-label="{% if is_saved %}Remove {{ item.name }} from saved items{% else %}Save {{ item.name }}{% endif %}" aria-pressed="{{ 'true' if is_saved else 'false' }}">
+        {{ icon_heart("icon icon-sm") }}
+        <span>{% if is_saved %}Saved{% else %}Save{% endif %}</span>
+      </button>
+    </form>
+  {% else %}
+    <a href="/login?next=/listings/{{ item.id }}" class="save-listing-btn" aria-label="Sign in to save {{ item.name }}">
+      {{ icon_heart("icon icon-sm") }}<span>Save</span>
+    </a>
+  {% endif %}
+  <div class="listing-body">
+    <div class="listing-cat">
+      {{ icon_tag("icon icon-sm") }}
+      {{ item.category }}
+    </div>
+    <h3 class="listing-title">
+      <a href="/listings/{{ item.id }}">{{ item.name }}</a>
+    </h3>
+    <p class="listing-desc">{{ item.description }}</p>
+    <div class="listing-price tabular">
+      {{ item.rental_rate | currency }} <span>/ {{ item.rate_unit }}</span>
+    </div>
+    <div class="listing-foot">
+      <span class="listing-loc">
+        {{ icon_pin("icon icon-sm") }}
+        {{ item.location }}
+      </span>
+      <a href="/listings/{{ item.id }}" class="view-link">
+        View Details {{ icon_arrow_right("icon icon-sm") }}
+      </a>
+    </div>
+  </div>
+</article>
+{% endmacro %}

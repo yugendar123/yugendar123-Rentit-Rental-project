@@ -1,0 +1,16 @@
+{% from "components/_icons.html" import icon_grid, icon_box, icon_calendar, icon_plus %}
+<a href="/owner" class="sidebar-link {% if sidebar_active == 'dashboard' %}active{% endif %}">
+  {{ icon_grid("icon") }} Dashboard
+</a>
+<a href="/owner/listings" class="sidebar-link {% if sidebar_active == 'listings' %}active{% endif %}">
+  {{ icon_box("icon") }} My Listings
+</a>
+<a href="/owner/bookings" class="sidebar-link {% if sidebar_active == 'bookings' %}active{% endif %}">
+  {{ icon_calendar("icon") }} Bookings
+  {% if counts and counts.pending > 0 %}
+    <span class="sidebar-badge">{{ counts.pending }}</span>
+  {% endif %}
+</a>
+<a href="/owner/listings/create" class="sidebar-link {% if sidebar_active == 'create' %}active{% endif %}">
+  {{ icon_plus("icon") }} Add Listing
+</a>

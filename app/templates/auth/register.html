@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon_check_circle, icon_alert, icon_user, icon_mail, icon_lock, icon_phone, icon_shield, icon_sparkles, icon_arrow_right %}
+{% block title %}Create Account — RentIt{% endblock %}
+
+{% block content %}
+<section class="auth-section-v2">
+  <div class="container">
+    <div class="auth-shell">
+      <div class="auth-showcase">
+        <span class="auth-orb orb-1" aria-hidden="true"></span>
+        <span class="auth-orb orb-2" aria-hidden="true"></span>
+
+        <div>
+          <span class="auth-kicker">{{ icon_sparkles("icon icon-sm") }} Join RentIt</span>
+          <h2>Rent what you need, or list items you already own.</h2>
+          <p class="auth-showcase-sub">
+            Pick your role below to launch a tailored dashboard. Owners manage listings &amp; approvals; Renters discover gear &amp; track every booking stage.
+          </p>
+
+          <div class="auth-glass-stats">
+            <div class="auth-glass-stat">
+              <strong>Owner</strong>
+              <span>Publish &amp; approve rentals</span>
+            </div>
+            <div class="auth-glass-stat">
+              <strong>Renter</strong>
+              <span>Search &amp; request dates</span>
+            </div>
+            <div class="auth-glass-stat">
+              <strong>Private</strong>
+              <span>Contact unlocked on approval</span>
+            </div>
+          </div>
+
+          <ul class="auth-features" style="margin: 18px 0 12px;">
+            <li>{{ icon_check_circle("icon icon-sm") }} <span>Transparent server-calculated totals (no hidden charges)</span></li>
+            <li>{{ icon_check_circle("icon icon-sm") }} <span>Safe image uploads validated by MIME, size &amp; binary check</span></li>
+            <li>{{ icon_check_circle("icon icon-sm") }} <span>Complete audit timeline from pending request to return</span></li>
+          </ul>
+        </div>
+
+        <div class="auth-feature-card">
+          <img src="/static/images/dell-laptop.jpg" alt="Dell Inspiron 15 Laptop available for rent">
+          <div>
+            <strong>Peer-to-Peer, Zero Payment Gate</strong>
+            <small>Coordinate listings &amp; bookings safely offline</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-form-pane">
+        <div class="mb-3">
+          <h1 class="mb-1">Create your account</h1>
+          <p class="text-muted text-sm">Fields marked with <span class="required-mark">*</span> are required.</p>
+        </div>
+
+        {% if error_message %}
+          <div class="alert alert-error mb-3" role="alert">
+            {{ icon_alert("icon") }}
+            <span>{{ error_message }}</span>
+          </div>
+        {% endif %}
+
+        <form method="post" action="/register" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <div class="form-group">
+            <span class="form-label">I want to join as<span class="required-mark">*</span></span>
+            <div class="role-selector">
+              <label class="role-option">
+                <input type="radio" name="role" value="renter" {% if (form_values.role or 'renter') == 'renter' %}checked{% endif %}>
+                <span class="role-card">
+                  <strong>Renter</strong>
+                  <small>Browse &amp; request rentals</small>
+                </span>
+              </label>
+              <label class="role-option">
+                <input type="radio" name="role" value="owner" {% if form_values.role == 'owner' %}checked{% endif %}>
+                <span class="role-card">
+                  <strong>Owner</strong>
+                  <small>Publish &amp; manage listings</small>
+                </span>
+              </label>
+            </div>
+            {% if field_errors.role %}<span class="field-error">{{ field_errors.role }}</span>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label for="full_name" class="form-label">Full Name<span class="required-mark">*</span></label>
+            <div class="input-icon-wrap">
+              <span class="input-leading-icon">{{ icon_user("icon icon-sm") }}</span>
+              <input type="text" id="full_name" name="full_name" class="form-control {% if field_errors.full_name %}is-invalid{% endif %}" value="{{ form_values.full_name or '' }}" placeholder="e.g., Rahul Sharma" required>
+            </div>
+            {% if field_errors.full_name %}<span class="field-error">{{ field_errors.full_name }}</span>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label for="email" class="form-label">Email Address<span class="required-mark">*</span></label>
+            <div class="input-icon-wrap">
+              <span class="input-leading-icon">{{ icon_mail("icon icon-sm") }}</span>
+              <input type="email" id="email" name="email" class="form-control {% if field_errors.email %}is-invalid{% endif %}" value="{{ form_values.email or '' }}" placeholder="you@example.com" required autocomplete="email">
+            </div>
+            {% if field_errors.email %}<span class="field-error">{{ field_errors.email }}</span>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label for="contact_details" class="form-label">Phone / Contact Info <span class="text-muted text-xs">(optional)</span></label>
+            <div class="input-icon-wrap">
+              <span class="input-leading-icon">{{ icon_phone("icon icon-sm") }}</span>
+              <input type="text" id="contact_details" name="contact_details" class="form-control" value="{{ form_values.contact_details or '' }}" placeholder="+91 98480 12345">
+            </div>
+            <span class="form-hint">Shared only after a booking request is approved.</span>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="password" class="form-label">Password<span class="required-mark">*</span></label>
+              <div class="input-icon-wrap">
+                <span class="input-leading-icon">{{ icon_lock("icon icon-sm") }}</span>
+                <input type="password" id="password" name="password" class="form-control {% if field_errors.password %}is-invalid{% endif %}" minlength="8" placeholder="Min. 8 chars" required autocomplete="new-password">
+              </div>
+              {% if field_errors.password %}<span class="field-error">{{ field_errors.password }}</span>{% endif %}
+            </div>
+            <div class="form-group">
+              <label for="confirm_password" class="form-label">Confirm Password<span class="required-mark">*</span></label>
+              <div class="input-icon-wrap">
+                <span class="input-leading-icon">{{ icon_lock("icon icon-sm") }}</span>
+                <input type="password" id="confirm_password" name="confirm_password" class="form-control {% if field_errors.confirm_password %}is-invalid{% endif %}" minlength="8" placeholder="Repeat password" required autocomplete="new-password">
+              </div>
+              {% if field_errors.confirm_password %}<span class="field-error">{{ field_errors.confirm_password }}</span>{% endif %}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block mt-1">
+            Create Account {{ icon_arrow_right("icon icon-sm") }}
+          </button>
+        </form>
+
+        <p class="text-sm text-muted mt-3" style="text-align: center;">
+          Already have an account? <a href="/login" class="fw-700 text-terra">Sign in here</a>
+        </p>
+
+        <div class="auth-security-strip">
+          <span>{{ icon_shield("icon icon-sm text-teal") }} Role-Based Access</span>
+          <span>{{ icon_lock("icon icon-sm text-teal") }} CSRF Protected</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

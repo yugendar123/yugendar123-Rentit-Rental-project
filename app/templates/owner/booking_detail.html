@@ -1,0 +1,176 @@
+{% extends "dashboard_base.html" %}
+{% from "components/_icons.html" import icon_arrow_left, icon_check, icon_x, icon_swap, icon_check_circle, icon_alert, icon_info %}
+{% from "components/_status_badge.html" import status_badge, booking_stepper %}
+{% block title %}Review Booking #{{ booking.id }} — RentIt{% endblock %}
+
+{% block sidebar_links %}{% include "owner/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="/owner/bookings">{{ icon_arrow_left("icon icon-sm") }} Back to Bookings</a>
+  <span>/</span>
+  <span>Review #{{ booking.id }}</span>
+</div>
+
+<div class="card mb-3">
+  <div class="flex-between mb-3">
+    <div>
+      <div class="text-xs fw-700 text-muted">BOOKING REVIEW #{{ booking.id }}</div>
+      <h1 style="font-size: 1.65rem;">{{ booking.listing.name }}</h1>
+      <div class="text-sm text-muted">Requested by <strong>{{ booking.renter.full_name }}</strong> on {{ booking.requested_at | datetime_fmt }}</div>
+    </div>
+    {{ status_badge(booking.status) }}
+  </div>
+  {{ booking_stepper(booking.status) }}
+</div>
+
+{% if booking.status == 'pending' and confirmed_conflicts %}
+  <div class="alert alert-error mb-3" role="alert">
+    {{ icon_alert("icon") }}
+    <div>
+      <strong>Date Conflict Detected!</strong>
+      This request overlaps with confirmed booking #{{ confirmed_conflicts[0].id }}
+      ({{ confirmed_conflicts[0].start_date | date_fmt }} – {{ confirmed_conflicts[0].end_date | date_fmt }}).
+      Approval will be blocked by the server. Consider declining this request.
+    </div>
+  </div>
+{% endif %}
+
+{% if booking.status == 'pending' and competing_pending %}
+  <div class="alert alert-warning mb-3">
+    {{ icon_info("icon") }}
+    <div>
+      <strong>{{ competing_pending | length }} other pending request(s)</strong> overlap these dates.
+      Approving this request will reserve the dates exclusively and prevent approving overlapping requests later.
+    </div>
+  </div>
+{% endif %}
+
+<div class="detail-grid" style="grid-template-columns: 1.2fr 0.9fr;">
+  <div style="display: flex; flex-direction: column; gap: 18px;">
+    <div class="card">
+      <h2 class="card-title">Request Details</h2>
+      <div class="spec-list">
+        <div class="spec-item">
+          <small>Start Date</small>
+          <strong class="tabular">{{ booking.start_date | date_fmt }}</strong>
+        </div>
+        <div class="spec-item">
+          <small>End Date (Exclusive)</small>
+          <strong class="tabular">{{ booking.end_date | date_fmt }}</strong>
+        </div>
+        <div class="spec-item">
+          <small>Duration</small>
+          <strong class="tabular">{{ booking.rental_duration }} day{% if booking.rental_duration != 1 %}s{% endif %}</strong>
+        </div>
+        <div class="spec-item">
+          <small>Estimated Total</small>
+          <strong class="tabular text-terra">{{ booking.total_price | currency }}</strong>
+        </div>
+      </div>
+
+      {% if booking.renter_notes %}
+        <div class="mt-3">
+          <div class="text-xs fw-700 text-muted">RENTER'S NOTE</div>
+          <p class="text-sm mt-1">{{ booking.renter_notes }}</p>
+        </div>
+      {% endif %}
+
+      {% if booking.owner_notes %}
+        <div class="info-callout mt-3">
+          <strong>Your Last Note:</strong> {{ booking.owner_notes }}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Lifecycle Audit Trail</h2>
+      <ul class="timeline">
+        {% for ev in booking.events %}
+          <li class="timeline-item">
+            <span class="timeline-dot {{ ev.event_type }}"></span>
+            <div class="timeline-body">
+              <strong>{{ ev.event_label }}</strong>
+              <small>{{ ev.event_at | datetime_fmt }}{% if ev.actor %} · {{ ev.actor.full_name }}{% endif %}</small>
+              {% if ev.notes %}<div class="timeline-note">{{ ev.notes }}</div>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <aside style="display: flex; flex-direction: column; gap: 18px;">
+    <div class="card">
+      <h2 class="card-title">Take Action</h2>
+
+      {% if booking.can_approve %}
+        <form method="post" action="/owner/bookings/{{ booking.id }}/approve" class="mb-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="form-group">
+            <label for="approve_notes" class="form-label">Note for Renter <span class="text-muted text-xs">(optional)</span></label>
+            <textarea id="approve_notes" name="notes" class="form-textarea" style="min-height: 72px;" placeholder="Share pickup instructions or confirmation message..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" {% if confirmed_conflicts %}disabled{% endif %}>
+            {{ icon_check("icon icon-sm") }} Approve Booking
+          </button>
+        </form>
+
+        <form method="post" action="/owner/bookings/{{ booking.id }}/reject">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="notes" value="Request declined by owner.">
+          <button type="submit" class="btn btn-outline-danger btn-block">
+            {{ icon_x("icon icon-sm") }} Reject Request
+          </button>
+        </form>
+
+      {% elif booking.can_handover %}
+        <p class="text-sm text-muted mb-3">Once you have inspected the item and handed it to <strong>{{ booking.renter.full_name }}</strong>, record the handover below.</p>
+        <form method="post" action="/owner/bookings/{{ booking.id }}/handover">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="form-group">
+            <label for="handover_notes" class="form-label">Handover Note <span class="text-muted text-xs">(optional)</span></label>
+            <textarea id="handover_notes" name="notes" class="form-textarea" style="min-height: 72px;" placeholder="e.g., Handed over with charger, bag, and 2 batteries."></textarea>
+          </div>
+          <button type="submit" class="btn btn-teal btn-lg btn-block">
+            {{ icon_swap("icon icon-sm") }} Record Handover
+          </button>
+        </form>
+
+      {% elif booking.can_return %}
+        <p class="text-sm text-muted mb-3">Confirm when the item has been returned to close this rental and record completion.</p>
+        <form method="post" action="/owner/bookings/{{ booking.id }}/return">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="form-group">
+            <label for="return_notes" class="form-label">Return Inspection Note <span class="text-muted text-xs">(optional)</span></label>
+            <textarea id="return_notes" name="notes" class="form-textarea" style="min-height: 72px;" placeholder="e.g., Returned clean and in good working condition."></textarea>
+          </div>
+          <button type="submit" class="btn btn-navy btn-lg btn-block">
+            {{ icon_check_circle("icon icon-sm") }} Record Return &amp; Complete
+          </button>
+        </form>
+
+      {% else %}
+        <div class="info-callout">
+          This booking is in a terminal state (<strong>{{ booking.status_label }}</strong>). No further status changes are allowed.
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card card-compact">
+      <h2 class="card-title">Renter Details</h2>
+      <div class="text-sm" style="display: flex; flex-direction: column; gap: 6px;">
+        <div><strong>Name:</strong> {{ booking.renter.full_name }}</div>
+        {% if booking.status in ('approved', 'handed_over', 'returned') %}
+          <div><strong>Email:</strong> {{ booking.renter.email }}</div>
+          {% if booking.renter.renter_profile and booking.renter.renter_profile.contact_details %}
+            <div><strong>Phone:</strong> {{ booking.renter.renter_profile.contact_details }}</div>
+          {% endif %}
+        {% else %}
+          <p class="text-xs text-muted mt-1">Contact details are revealed only after booking approval.</p>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

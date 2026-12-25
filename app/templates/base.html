@@ -1,0 +1,173 @@
+{% from "components/_icons.html" import icon_home, icon_menu, icon_chevron_down, icon_user, icon_grid, icon_calendar, icon_logout, icon_shield, icon_box, icon_sun, icon_moon, icon_heart %}
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ ui_theme | default('light') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="RentIt — Peer-to-peer rental marketplace. Discover everyday gear, request rental dates, and track handovers and returns.">
+  <title>{% block title %}RentIt — Peer-to-Peer Rental Marketplace{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico">
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="/" class="brand" aria-label="RentIt Home">
+        <span class="brand-mark">{{ icon_home("icon") }}</span>
+        <span>Rent<span class="brand-accent">It</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/" class="nav-link {% if current_path == '/' %}active{% endif %}">Home</a>
+        <a href="/listings" class="nav-link {% if current_path.startswith('/listings') %}active{% endif %}">Browse Listings</a>
+
+        {% if current_user %}
+          <a href="/wishlist" class="nav-link {% if current_path.startswith('/wishlist') %}active{% endif %}">{{ icon_heart("icon icon-sm") }} Saved</a>
+          {% if current_user.role == 'renter' %}
+            <a href="/renter/bookings" class="nav-link {% if current_path.startswith('/renter') %}active{% endif %}">My Bookings</a>
+          {% elif current_user.role == 'owner' %}
+            <a href="/owner/listings" class="nav-link {% if current_path.startswith('/owner/listings') %}active{% endif %}">My Listings</a>
+            <a href="/owner" class="nav-link {% if current_path == '/owner' or current_path.startswith('/owner/bookings') %}active{% endif %}">Owner Dashboard</a>
+          {% elif current_user.role == 'admin' %}
+            <a href="/admin" class="nav-link {% if current_path.startswith('/admin') %}active{% endif %}">Admin Console</a>
+          {% endif %}
+
+          <span class="nav-divider" aria-hidden="true"></span>
+
+          <details class="profile-menu">
+            <summary>
+              <span class="avatar-circle {{ current_user.role }}">{{ current_user.initials }}</span>
+              <span>{{ current_user.full_name }}</span>
+              {{ icon_chevron_down("icon icon-sm") }}
+            </summary>
+            <div class="dropdown-panel" role="menu">
+              <div class="dropdown-header">
+                <div class="dropdown-name">{{ current_user.full_name }}</div>
+                <div class="dropdown-email">{{ current_user.email }}</div>
+                <span class="badge badge-role {{ current_user.role }} mt-1">{{ current_user.display_role }}</span>
+              </div>
+              {% if current_user.role == 'owner' %}
+                <a href="/owner" class="dropdown-item" role="menuitem">{{ icon_grid("icon icon-sm") }} Owner Dashboard</a>
+                <a href="/owner/listings" class="dropdown-item" role="menuitem">{{ icon_box("icon icon-sm") }} My Listings</a>
+              {% elif current_user.role == 'renter' %}
+                <a href="/renter/bookings" class="dropdown-item" role="menuitem">{{ icon_calendar("icon icon-sm") }} My Bookings</a>
+              {% elif current_user.role == 'admin' %}
+                <a href="/admin" class="dropdown-item" role="menuitem">{{ icon_shield("icon icon-sm") }} Admin Console</a>
+              {% endif %}
+              <a href="/profile" class="dropdown-item" role="menuitem">{{ icon_user("icon icon-sm") }} My Profile</a>
+              <form method="post" action="/logout">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="dropdown-item danger" role="menuitem">{{ icon_logout("icon icon-sm") }} Sign Out</button>
+              </form>
+            </div>
+          </details>
+        {% else %}
+          <span class="nav-divider" aria-hidden="true"></span>
+          <a href="/login" class="btn btn-nav-outline btn-sm">Log In</a>
+          <a href="/register" class="btn btn-nav-cta btn-sm">Create Account</a>
+        {% endif %}
+
+        <form method="post" action="/theme" class="theme-toggle-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+          <input type="hidden" name="theme" value="{% if ui_theme == 'dark' %}light{% else %}dark{% endif %}">
+          <button type="submit" class="theme-toggle-btn" title="Switch to {% if ui_theme == 'dark' %}Light{% else %}Midnight{% endif %} theme" aria-label="Switch UI theme">
+            {% if ui_theme == 'dark' %}
+              {{ icon_sun("icon icon-sm") }}
+            {% else %}
+              {{ icon_moon("icon icon-sm") }}
+            {% endif %}
+          </button>
+        </form>
+      </nav>
+
+      <details class="mobile-nav">
+        <summary aria-label="Toggle navigation menu">{{ icon_menu("icon") }}</summary>
+        <div class="mobile-drawer">
+          <a href="/" class="nav-link {% if current_path == '/' %}active{% endif %}">Home</a>
+          <a href="/listings" class="nav-link {% if current_path.startswith('/listings') %}active{% endif %}">Browse Listings</a>
+          {% if current_user %}
+            <a href="/wishlist" class="nav-link {% if current_path.startswith('/wishlist') %}active{% endif %}">Saved Items</a>
+            {% if current_user.role == 'owner' %}
+              <a href="/owner" class="nav-link">Owner Dashboard</a>
+              <a href="/owner/listings" class="nav-link">My Listings</a>
+              <a href="/owner/listings/create" class="nav-link">+ Add Listing</a>
+            {% elif current_user.role == 'renter' %}
+              <a href="/renter/bookings" class="nav-link">My Bookings</a>
+            {% elif current_user.role == 'admin' %}
+              <a href="/admin" class="nav-link">Admin Console</a>
+            {% endif %}
+            <a href="/profile" class="nav-link">My Profile ({{ current_user.full_name }})</a>
+            <form method="post" action="/logout">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="nav-link">Sign Out</button>
+            </form>
+          {% else %}
+            <a href="/login" class="nav-link">Log In</a>
+            <a href="/register" class="nav-link active">Create Account</a>
+          {% endif %}
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-content">
+    {% block full_bleed_top %}{% endblock %}
+    {% if flashes %}
+      <div class="container flash-wrapper">
+        {% include "components/_flash.html" %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="/" class="brand mb-2">
+            <span class="brand-mark">{{ icon_home("icon") }}</span>
+            <span>Rent<span class="brand-accent">It</span></span>
+          </a>
+          <p class="text-sm mt-2" style="max-width: 320px;">
+            A peer-to-peer rental marketplace coordinating listings, date-based requests, owner approvals, handovers, and returns. No online payments are processed on-platform.
+          </p>
+        </div>
+        <div class="footer-col">
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/listings">Browse Listings</a></li>
+            <li><a href="/#rental-help">Rental Help &amp; FAQs</a></li>
+            <li><a href="/listings?category=Cameras+%26+Video">Cameras &amp; Video</a></li>
+            <li><a href="/listings?category=Outdoor+%26+Camping">Outdoor &amp; Camping</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>For Users</h4>
+          <ul>
+            <li><a href="/register?role=renter">Join as a Renter</a></li>
+            <li><a href="/register?role=owner">List Your Items</a></li>
+            <li><a href="/login">Sign In</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Rental Policy</h4>
+          <ul>
+            <li>Exclusive end-date booking</li>
+            <li>Server-verified pricing</li>
+            <li>Overlap-protected approvals</li>
+            <li>Handover &amp; return tracking</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 RentIt Peer-to-Peer Rental Marketplace</span>
+        <span>Built with FastAPI · SQLAlchemy · Alembic · Jinja2 · HTML &amp; CSS</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

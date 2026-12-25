@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon_search %}
+{% from "components/_listing_card.html" import listing_card %}
+{% block title %}Browse Listings — RentIt{% endblock %}
+
+{% block content %}
+<div class="container section-block">
+  <div class="section-header">
+    <div>
+      <h1 class="section-title" style="font-size: 1.9rem;">Browse Rental Listings</h1>
+      <p class="section-sub">Filter by keyword, category, location, price range, and availability.</p>
+    </div>
+    <span class="results-count tabular">{{ listings | length }} item{% if listings | length != 1 %}s{% endif %} available</span>
+  </div>
+
+  <div class="search-card mb-4">
+    <form method="get" action="/listings" class="search-form-grid compact">
+      <div class="filter-field">
+        <label for="q">Search</label>
+        <input type="search" id="q" name="q" class="form-control" value="{{ filters.q }}" placeholder="Item name or keyword">
+      </div>
+      <div class="filter-field">
+        <label for="category">Category</label>
+        <select id="category" name="category" class="form-select">
+          <option value="">All Categories</option>
+          {% for cat in CATEGORIES %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="location">Location</label>
+        <select id="location" name="location" class="form-select">
+          <option value="">All Locations</option>
+          {% for loc in locations %}
+            <option value="{{ loc }}" {% if filters.location == loc %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="price_range">Price Range</label>
+        <select id="price_range" name="price_range" class="form-select">
+          {% for key, preset in price_presets.items() %}
+            <option value="{{ key }}" {% if filters.price_range == key %}selected{% endif %}>{{ preset[2] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="availability">Availability</label>
+        <select id="availability" name="availability" class="form-select">
+          <option value="" {% if not filters.availability %}selected{% endif %}>Any Time</option>
+          <option value="available_today" {% if filters.availability == 'available_today' %}selected{% endif %}>Available Today</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="sort">Sort By</label>
+        <select id="sort" name="sort" class="form-select">
+          <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest</option>
+          <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low–High</option>
+          <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High–Low</option>
+          <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Name A–Z</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-teal btn-block" style="height: 41px;">{{ icon_search("icon icon-sm") }} Apply</button>
+      </div>
+    </form>
+
+    {% if filters.q or filters.category or filters.location or filters.price_range or filters.availability %}
+      <div class="mt-2">
+        <a href="/listings" class="text-sm fw-700 text-terra">Reset all filters</a>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if listings %}
+    <div class="listings-grid">
+      {% for item in listings %}
+        {{ listing_card(item, booked_today_ids, saved_listing_ids, current_user, csrf_token) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon_search("icon icon-xl") }}</div>
+      <h3>No listings match your criteria</h3>
+      <p>Try removing one or more filters to discover more rentable items.</p>
+      <a href="/listings" class="btn btn-teal">Show All Active Listings</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

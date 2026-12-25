@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon_arrow_left, icon_calendar, icon_pin, icon_user, icon_check_circle %}
+{% from "components/_status_badge.html" import status_badge, booking_stepper %}
+{% block title %}Booking #{{ booking.id }} — RentIt{% endblock %}
+
+{% block content %}
+<div class="container section-block" style="max-width: 980px;">
+  <div class="breadcrumb">
+    <a href="/renter/bookings">{{ icon_arrow_left("icon icon-sm") }} Back to My Bookings</a>
+    <span>/</span>
+    <span>Booking #{{ booking.id }}</span>
+  </div>
+
+  <div class="card mb-3">
+    <div class="flex-between mb-3">
+      <div>
+        <div class="text-xs text-muted fw-700">BOOKING REFERENCE #{{ booking.id }}</div>
+        <h1 style="font-size: 1.65rem;">{{ booking.listing.name }}</h1>
+      </div>
+      {{ status_badge(booking.status) }}
+    </div>
+    {{ booking_stepper(booking.status) }}
+  </div>
+
+  <div class="detail-grid" style="grid-template-columns: 1.25fr 0.95fr;">
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="card">
+        <h2 class="card-title">Rental Summary</h2>
+        <div class="flex-gap mb-3" style="align-items: flex-start;">
+          <img src="{{ booking.listing.image_url }}" alt="{{ booking.listing.name }}" style="width: 130px; height: 96px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--border);">
+          <div>
+            <a href="/listings/{{ booking.listing.id }}" class="fw-700" style="font-size: 1.05rem; color: var(--navy-900);">{{ booking.listing.name }}</a>
+            <div class="text-sm text-muted mt-1">{{ icon_pin("icon icon-sm") }} {{ booking.listing.location }}</div>
+            <div class="text-sm text-muted mt-1">{{ icon_user("icon icon-sm") }} Owner: {{ booking.listing.owner.full_name }}</div>
+          </div>
+        </div>
+
+        <div class="spec-list">
+          <div class="spec-item">
+            <small>Start Date</small>
+            <strong class="tabular">{{ booking.start_date | date_fmt }}</strong>
+          </div>
+          <div class="spec-item">
+            <small>End Date (Exclusive)</small>
+            <strong class="tabular">{{ booking.end_date | date_fmt }}</strong>
+          </div>
+          <div class="spec-item">
+            <small>Rental Duration</small>
+            <strong class="tabular">{{ booking.rental_duration }} day{% if booking.rental_duration != 1 %}s{% endif %}</strong>
+          </div>
+          <div class="spec-item">
+            <small>Estimated Total</small>
+            <strong class="tabular text-terra">{{ booking.total_price | currency }}</strong>
+          </div>
+        </div>
+
+        {% if booking.renter_notes %}
+          <div class="mt-3">
+            <div class="text-xs fw-700 text-muted">YOUR NOTE</div>
+            <p class="text-sm mt-1">{{ booking.renter_notes }}</p>
+          </div>
+        {% endif %}
+
+        {% if booking.owner_notes %}
+          <div class="info-callout mt-3">
+            <strong>Owner Message:</strong> {{ booking.owner_notes }}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Status History</h2>
+        {% if booking.events %}
+          <ul class="timeline">
+            {% for ev in booking.events %}
+              <li class="timeline-item">
+                <span class="timeline-dot {{ ev.event_type }}"></span>
+                <div class="timeline-body">
+                  <strong>{{ ev.event_label }}</strong>
+                  <small>{{ ev.event_at | datetime_fmt }}{% if ev.actor %} · {{ ev.actor.full_name }}{% endif %}</small>
+                  {% if ev.notes %}<div class="timeline-note">{{ ev.notes }}</div>{% endif %}
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-sm text-muted">No status events recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <aside style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="card card-compact">
+        <h2 class="card-title">Owner Contact &amp; Pickup</h2>
+        {% if booking.status in ('approved', 'handed_over', 'returned') %}
+          <div class="alert alert-success mb-2" style="padding: 10px 12px; font-size: 0.84rem;">
+            {{ icon_check_circle("icon icon-sm") }}
+            <span>Booking confirmed — owner contact details unlocked for pickup coordination.</span>
+          </div>
+          <div class="text-sm" style="display: flex; flex-direction: column; gap: 6px;">
+            <div><strong>Owner:</strong> {{ booking.listing.owner.full_name }}</div>
+            <div><strong>Email:</strong> {{ booking.listing.owner.email }}</div>
+            {% if booking.listing.owner.owner_profile and booking.listing.owner.owner_profile.contact_details %}
+              <div><strong>Phone:</strong> {{ booking.listing.owner.owner_profile.contact_details }}</div>
+            {% endif %}
+            {% if booking.listing.owner.owner_profile and booking.listing.owner.owner_profile.address %}
+              <div><strong>Pickup Area:</strong> {{ booking.listing.owner.owner_profile.address }}</div>
+            {% endif %}
+          </div>
+        {% elif booking.status == 'pending' %}
+          <p class="text-sm text-muted">Owner contact details are kept private until your booking request is approved.</p>
+        {% else %}
+          <p class="text-sm text-muted">This request was declined. Explore other available listings anytime.</p>
+          <a href="/listings" class="btn btn-teal btn-block mt-2">Browse Listings</a>
+        {% endif %}
+      </div>
+
+      <div class="card card-compact">
+        <h2 class="card-title">Rate Breakdown</h2>
+        <div class="flex-between text-sm mb-1">
+          <span class="text-muted">Rate Snapshot</span>
+          <span class="tabular">{{ booking.unit_rate_snapshot | currency }} / {{ booking.listing.rate_unit }}</span>
+        </div>
+        <div class="flex-between text-sm mb-2">
+          <span class="text-muted">Duration</span>
+          <span class="tabular">{{ booking.rental_duration }} day{% if booking.rental_duration != 1 %}s{% endif %}</span>
+        </div>
+        <div class="flex-between" style="padding-top: 10px; border-top: 1px solid var(--border); font-weight: 800;">
+          <span>Estimated Total</span>
+          <span class="text-terra tabular" style="font-size: 1.15rem;">{{ booking.total_price | currency }}</span>
+        </div>
+        <p class="text-xs text-muted mt-2">Calculated on the server. No online payment is processed by RentIt.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

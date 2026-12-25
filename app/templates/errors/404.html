@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found (404) — RentIt{% endblock %}
+
+{% block content %}
+<div class="error-wrap">
+  <div class="error-code">404</div>
+  <h1 style="font-size: 1.7rem; margin-bottom: 10px;">We couldn't find that page</h1>
+  <p class="text-muted mb-4">{{ error_detail or "The listing or page you requested does not exist or is no longer available." }}</p>
+  <div class="flex-gap" style="justify-content: center;">
+    <a href="/" class="btn btn-primary">Return Home</a>
+    <a href="/listings" class="btn btn-outline">Browse Listings</a>
+  </div>
+</div>
+{% endblock %}

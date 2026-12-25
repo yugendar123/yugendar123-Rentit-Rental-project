@@ -1,0 +1,105 @@
+{% extends "dashboard_base.html" %}
+{% from "components/_icons.html" import icon_search, icon_eye, icon_flag, icon_check %}
+{% block title %}Moderate Listings — Admin Console — RentIt{% endblock %}
+
+{% block sidebar_links %}{% include "admin/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="dashboard-topbar">
+  <div>
+    <h1>Listing Moderation</h1>
+    <p>Inspect marketplace listings and approve, flag, or remove content as needed.</p>
+  </div>
+</div>
+
+<div class="search-card mb-3">
+  <form method="get" action="/admin/listings" class="flex-gap" style="align-items: end;">
+    <div class="filter-field" style="flex: 1; min-width: 220px;">
+      <label for="q">Search Listings</label>
+      <input type="search" id="q" name="q" class="form-control" value="{{ filters.q }}" placeholder="Name, category, or location...">
+    </div>
+    <div class="filter-field" style="min-width: 170px;">
+      <label for="status">Status</label>
+      <select id="status" name="status" class="form-select">
+        <option value="">All Listings</option>
+        <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Inactive</option>
+        <option value="flagged" {% if filters.status == 'flagged' %}selected{% endif %}>Flagged</option>
+        <option value="removed" {% if filters.status == 'removed' %}selected{% endif %}>Removed</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-teal" style="height: 41px;">{{ icon_search("icon icon-sm") }} Filter</button>
+    {% if filters.q or filters.status %}
+      <a href="/admin/listings" class="btn btn-outline" style="height: 41px;">Reset</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Owner</th>
+          <th>Category</th>
+          <th>Location</th>
+          <th>Rate</th>
+          <th>Status</th>
+          <th>Moderation Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in listings %}
+          <tr>
+            <td>
+              <div class="table-product">
+                <img src="{{ item.image_url }}" alt="{{ item.name }}" class="table-thumb">
+                <span class="fw-700">{{ item.name }}</span>
+              </div>
+            </td>
+            <td>{{ item.owner.full_name }}</td>
+            <td>{{ item.category }}</td>
+            <td>{{ item.location }}</td>
+            <td class="tabular fw-700">{{ item.rental_rate | currency }} / {{ item.rate_unit }}</td>
+            <td>
+              {% if item.moderation_status == 'removed' %}
+                <span class="badge badge-removed">Removed</span>
+              {% elif item.moderation_status == 'flagged' %}
+                <span class="badge badge-flagged">Flagged</span>
+              {% elif item.is_active %}
+                <span class="badge badge-approved">Active</span>
+              {% else %}
+                <span class="badge badge-inactive">Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="inline-actions">
+                <a href="/listings/{{ item.id }}" class="btn btn-outline btn-sm">{{ icon_eye("icon icon-sm") }} View</a>
+                {% if item.moderation_status != 'approved' or not item.is_active %}
+                  <form method="post" action="/admin/listings/{{ item.id }}/approve">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-teal btn-sm">{{ icon_check("icon icon-sm") }} Approve</button>
+                  </form>
+                {% endif %}
+                {% if item.moderation_status != 'flagged' and item.moderation_status != 'removed' %}
+                  <form method="post" action="/admin/listings/{{ item.id }}/flag">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-outline btn-sm">{{ icon_flag("icon icon-sm") }} Flag</button>
+                  </form>
+                {% endif %}
+                {% if item.moderation_status != 'removed' %}
+                  <form method="post" action="/admin/listings/{{ item.id }}/remove">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "dashboard_base.html" %}
+{% from "components/_icons.html" import icon_plus, icon_edit, icon_eye, icon_box %}
+{% block title %}My Listings — Owner Dashboard — RentIt{% endblock %}
+
+{% block sidebar_links %}{% include "owner/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="dashboard-topbar">
+  <div>
+    <h1>My Listings</h1>
+    <p>Create, update, deactivate, or reactivate products you offer for rent.</p>
+  </div>
+  <a href="/owner/listings/create" class="btn btn-primary">{{ icon_plus("icon icon-sm") }} Add New Listing</a>
+</div>
+
+{% if listings %}
+  <div class="table-card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Location</th>
+            <th>Rate</th>
+            <th>Bookings</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in listings %}
+            <tr>
+              <td>
+                <div class="table-product">
+                  <img src="{{ item.image_url }}" alt="{{ item.name }}" class="table-thumb">
+                  <div>
+                    <div class="fw-700" style="color: var(--navy-900);">{{ item.name }}</div>
+                    <div class="text-xs text-muted">{{ item.condition }} · Qty {{ item.quantity }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ item.category }}</td>
+              <td>{{ item.location }}</td>
+              <td class="fw-700 text-terra tabular">{{ item.rental_rate | currency }} <span class="text-muted text-xs" style="font-weight: 500;">/ {{ item.rate_unit }}</span></td>
+              <td class="tabular">{{ item.bookings | length }}</td>
+              <td>
+                {% if item.moderation_status == 'removed' %}
+                  <span class="badge badge-removed">Removed by Admin</span>
+                {% elif item.moderation_status == 'flagged' %}
+                  <span class="badge badge-flagged">Flagged</span>
+                {% elif item.is_active %}
+                  <span class="badge badge-approved"><span class="badge-dot"></span>Active</span>
+                {% else %}
+                  <span class="badge badge-inactive">Inactive</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="inline-actions">
+                  <a href="/listings/{{ item.id }}" class="btn btn-outline btn-sm">{{ icon_eye("icon icon-sm") }} View</a>
+                  <a href="/owner/listings/{{ item.id }}/edit" class="btn btn-navy btn-sm">{{ icon_edit("icon icon-sm") }} Edit</a>
+                  {% if item.is_active and item.moderation_status != 'removed' %}
+                    <form method="post" action="/owner/listings/{{ item.id }}/deactivate">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>
+                    </form>
+                  {% elif not item.is_active and item.moderation_status != 'removed' %}
+                    <form method="post" action="/owner/listings/{{ item.id }}/reactivate">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-teal btn-sm">Reactivate</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon">{{ icon_box("icon icon-xl") }}</div>
+    <h3>You haven't published any listings yet</h3>
+    <p>Add your first item with clear photos, rental rate, and pickup details so renters can discover it.</p>
+    <a href="/owner/listings/create" class="btn btn-primary">{{ icon_plus("icon icon-sm") }} Create Your First Listing</a>
+  </div>
+{% endif %}
+{% endblock %}

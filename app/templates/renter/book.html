@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon_arrow_left, icon_calendar, icon_wallet, icon_send, icon_alert, icon_info, icon_pin, icon_tag, icon_user %}
+{% from "components/_status_badge.html" import status_badge %}
+{% block title %}Request a Booking — {{ listing.name }} — RentIt{% endblock %}
+
+{% block content %}
+<div class="container section-block">
+  <div class="breadcrumb">
+    <a href="/listings/{{ listing.id }}">{{ icon_arrow_left("icon icon-sm") }} Back to Listing</a>
+  </div>
+
+  <div class="mb-3">
+    <h1 style="font-size: 1.9rem;">Request a Booking</h1>
+    <p class="text-muted">Select your rental dates, preview the server-calculated price, and submit your request to the owner.</p>
+  </div>
+
+  <div class="booking-layout">
+    <div>
+      <div class="booking-item-banner">
+        <img src="{{ listing.image_url }}" alt="{{ listing.name }}">
+        <div>
+          <h2 style="font-size: 1.25rem; margin-bottom: 6px;">{{ listing.name }}</h2>
+          <p class="text-sm text-muted mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">{{ listing.description }}</p>
+          <div class="text-xs text-muted" style="display: flex; flex-direction: column; gap: 3px;">
+            <span>{{ icon_tag("icon icon-sm") }} Category: <strong>{{ listing.category }}</strong></span>
+            <span>{{ icon_pin("icon icon-sm") }} Location: <strong>{{ listing.location }}</strong></span>
+            <span>{{ icon_user("icon icon-sm") }} Owner: <strong>{{ listing.owner.full_name }}</strong></span>
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <div class="text-xs text-muted fw-700">Rental Rate</div>
+          <div class="text-terra fw-700 tabular" style="font-size: 1.4rem;">{{ listing.rental_rate | currency }}</div>
+          <div class="text-xs text-muted">per {{ listing.rate_unit }}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">{{ icon_calendar("icon") }} Booking Details</h2>
+
+        {% if error_message %}
+          <div class="alert alert-error mb-3" role="alert">
+            {{ icon_alert("icon") }}
+            <span>{{ error_message }}</span>
+          </div>
+        {% endif %}
+
+        {% if conflict_warning and not error_message %}
+          <div class="alert alert-warning mb-3" role="alert">
+            {{ icon_alert("icon") }}
+            <span>{{ conflict_warning }} Please select non-overlapping dates.</span>
+          </div>
+        {% endif %}
+
+        <form method="post" action="/listings/{{ listing.id }}/book" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="start_date" class="form-label">Start Date<span class="required-mark">*</span></label>
+              <input type="date" id="start_date" name="start_date" min="{{ min_date }}" value="{{ start_date_value }}" class="form-control tabular {% if field_errors.start_date %}is-invalid{% endif %}" required>
+              {% if field_errors.start_date %}<span class="field-error">{{ field_errors.start_date }}</span>{% endif %}
+            </div>
+
+            <div class="form-group">
+              <label for="end_date" class="form-label">End Date <span class="text-muted text-xs">(exclusive)</span><span class="required-mark">*</span></label>
+              <input type="date" id="end_date" name="end_date" min="{{ min_date }}" value="{{ end_date_value }}" class="form-control tabular {% if field_errors.end_date %}is-invalid{% endif %}" required>
+              {% if field_errors.end_date %}<span class="field-error">{{ field_errors.end_date }}</span>{% endif %}
+            </div>
+          </div>
+
+          <div class="estimate-grid">
+            <div class="estimate-box">
+              <span class="estimate-icon">{{ icon_calendar("icon") }}</span>
+              <div>
+                <small>Duration</small>
+                <strong class="tabular">
+                  {% if calc %}{{ calc.duration_days }} day{% if calc.duration_days != 1 %}s{% endif %}{% else %}—{% endif %}
+                </strong>
+              </div>
+            </div>
+            <div class="estimate-box">
+              <span class="estimate-icon gold">{{ icon_wallet("icon") }}</span>
+              <div>
+                <small>Estimated Total (Server Calculated)</small>
+                <strong class="tabular">
+                  {% if calc %}
+                    {{ calc.total_price | currency }}
+                    <span class="text-xs text-muted" style="font-weight: 500;">({{ calc.unit_rate | currency }} × {{ calc.billable_units }} {{ calc.rate_unit }}{% if calc.billable_units != 1 %}s{% endif %})</span>
+                  {% else %}
+                    —
+                  {% endif %}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="renter_notes" class="form-label">Note to Owner <span class="text-muted text-xs">(optional)</span></label>
+            <textarea id="renter_notes" name="renter_notes" class="form-textarea" style="min-height: 82px;" placeholder="Share your preferred pickup time or how you plan to use the item...">{{ renter_notes }}</textarea>
+          </div>
+
+          <div class="info-callout mb-3">
+            <strong>No online payment required:</strong> Submitting sends a pending request to the owner. Availability is re-checked atomically when the owner approves.
+          </div>
+
+          <div class="form-row-2">
+            <button type="submit" formmethod="get" formaction="/listings/{{ listing.id }}/book" formnovalidate class="btn btn-outline btn-lg">
+              {{ icon_calendar("icon icon-sm") }} Preview Dates &amp; Price
+            </button>
+            <button type="submit" class="btn btn-primary btn-lg" {% if is_own_listing %}disabled{% endif %}>
+              {{ icon_send("icon icon-sm") }} Submit Booking Request
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <aside style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="card card-compact">
+        <h2 class="card-title">{{ icon_info("icon") }} Booking States</h2>
+        <p class="text-xs text-muted mb-2">Every booking moves through these explicit backend-enforced stages:</p>
+        <div class="stepper">
+          <span class="stepper-node current pending">Pending</span>
+          <span class="stepper-arrow">→</span>
+          <span class="stepper-node">Approved</span>
+          <span class="stepper-arrow">→</span>
+          <span class="stepper-node">Handed Over</span>
+          <span class="stepper-arrow">→</span>
+          <span class="stepper-node">Returned</span>
+        </div>
+      </div>
+
+      <div class="card card-compact">
+        <h2 class="card-title">{{ icon_calendar("icon") }} Unavailable Confirmed Dates</h2>
+        {% if booked_ranges %}
+          <ul class="booked-range-list">
+            {% for b in booked_ranges %}
+              <li class="booked-range-item tabular">
+                <span><strong>{{ b.start_date | date_fmt }}</strong> – <strong>{{ b.end_date | date_fmt }}</strong></span>
+                {{ status_badge(b.status) }}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-sm text-teal fw-700">No upcoming confirmed bookings block this item.</p>
+        {% endif %}
+      </div>
+
+      <div class="card card-compact">
+        <h2 class="card-title">Your Bookings for this Item</h2>
+        {% if user_listing_bookings %}
+          <div class="mini-booking-list">
+            {% for b in user_listing_bookings %}
+              <div class="mini-booking-item">
+                <div>
+                  <div class="fw-700 text-sm tabular">{{ b.start_date | date_fmt }} – {{ b.end_date | date_fmt }}</div>
+                  <div class="text-xs text-muted tabular">({{ b.rental_duration }} days) · Total: {{ b.total_price | currency }}</div>
+                </div>
+                <div class="flex-gap" style="gap: 6px;">
+                  {{ status_badge(b.status) }}
+                  <a href="/renter/bookings/{{ b.id }}" class="btn btn-outline btn-sm">View</a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-sm text-muted">You haven't requested this item before.</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

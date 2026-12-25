@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon_search, icon_plus, icon_grid, icon_shield, icon_calendar, icon_check_circle %}
+{% from "components/_listing_card.html" import listing_card %}
+{% block title %}RentIt — Rent What You Need, List What You Own{% endblock %}
+
+{% block full_bleed_top %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="hero-eyebrow">Peer-to-Peer Rental Marketplace</span>
+      <h1 class="hero-title">Rent What You Need,<br>List What You Own</h1>
+      <p class="hero-subtitle">
+        Discover cameras, laptops, camping gear, tools, and everyday essentials from trusted local owners. Request dates, get approved, and track every handover and return in one place.
+      </p>
+      <div class="hero-actions">
+        {% if current_user and current_user.role == 'owner' %}
+          <a href="/owner/listings/create" class="btn btn-primary btn-lg">{{ icon_plus("icon") }} List an Item</a>
+        {% elif not current_user %}
+          <a href="/register?role=owner" class="btn btn-primary btn-lg">{{ icon_plus("icon") }} List an Item</a>
+        {% endif %}
+        <a href="/listings" class="btn btn-outline btn-lg">{{ icon_grid("icon") }} Browse Listings</a>
+      </div>
+      <div class="hero-trust">
+        <span class="hero-trust-item">{{ icon_shield("icon icon-sm") }} Overlap-protected approvals</span>
+        <span class="hero-trust-item">{{ icon_calendar("icon icon-sm") }} Server-verified pricing</span>
+        <span class="hero-trust-item">{{ icon_check_circle("icon icon-sm") }} No online payments</span>
+      </div>
+    </div>
+    <div class="hero-media">
+      <img src="/static/images/hero-gear.jpg" alt="Curated collection of cameras, laptops, backpacks, and camping gear available to rent on RentIt">
+    </div>
+  </div>
+</section>
+
+<div class="container search-float-wrap">
+  <div class="search-card">
+    <div class="search-card-head">
+      <div class="search-card-title">{{ icon_search("icon") }} Find Items to Rent</div>
+      {% if has_active_filter %}
+        <a href="/" class="text-sm fw-700 text-terra">Clear filters</a>
+      {% endif %}
+    </div>
+    <form method="get" action="/" class="search-form-grid">
+      <div class="filter-field">
+        <label for="home_q">Search</label>
+        <input type="search" id="home_q" name="q" class="form-control" value="{{ filters.q }}" placeholder="e.g., camera, tent, laptop">
+      </div>
+      <div class="filter-field">
+        <label for="home_cat">Category</label>
+        <select id="home_cat" name="category" class="form-select">
+          <option value="">All Categories</option>
+          {% for cat in CATEGORIES %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="home_loc">Location</label>
+        <select id="home_loc" name="location" class="form-select">
+          <option value="">All Locations</option>
+          {% for loc in locations %}
+            <option value="{{ loc }}" {% if filters.location == loc %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="home_price">Price Range</label>
+        <select id="home_price" name="price_range" class="form-select">
+          {% for key, preset in price_presets.items() %}
+            <option value="{{ key }}" {% if filters.price_range == key %}selected{% endif %}>{{ preset[2] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="home_avail">Availability</label>
+        <select id="home_avail" name="availability" class="form-select">
+          <option value="" {% if not filters.availability %}selected{% endif %}>Any Time</option>
+          <option value="available_today" {% if filters.availability == 'available_today' %}selected{% endif %}>Available Today</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-teal btn-block" style="height: 41px;">{{ icon_search("icon icon-sm") }} Search</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container section-block" style="padding-top: 4px;">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">{% if has_active_filter %}Matching Listings{% else %}Available Listings{% endif %}</h2>
+      <p class="section-sub">Quality items ready for short-term rental near you.</p>
+    </div>
+    <span class="results-count tabular">Showing {{ listings | length }} item{% if listings | length != 1 %}s{% endif %}</span>
+  </div>
+
+  <div class="category-pills" aria-label="Filter by category">
+    <a href="/{% if filters.q %}?q={{ filters.q | urlencode }}{% endif %}" class="cat-pill {% if not filters.category %}active{% endif %}">All Items</a>
+    {% for cat in CATEGORIES %}
+      {% if category_counts.get(cat, 0) > 0 %}
+        <a href="/?category={{ cat | urlencode }}" class="cat-pill {% if filters.category == cat %}active{% endif %}">
+          {{ cat }} <span class="pill-count">{{ category_counts.get(cat, 0) }}</span>
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  {% if listings %}
+    <div class="listings-grid">
+      {% for item in listings %}
+        {{ listing_card(item, booked_today_ids, saved_listing_ids, current_user, csrf_token) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon_search("icon icon-xl") }}</div>
+      <h3>No matching listings found</h3>
+      <p>Try broadening your search terms, picking a different category, or clearing active filters.</p>
+      <a href="/" class="btn btn-teal">View All Listings</a>
+    </div>
+  {% endif %}
+</div>
+
+<section class="how-band">
+  <div class="container">
+    <div class="section-header" style="margin-bottom: 8px;">
+      <div>
+        <h2 class="section-title">How RentIt Works</h2>
+        <p class="section-sub">A simple, transparent four-step lifecycle from discovery to safe return.</p>
+      </div>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <span class="step-num">1</span>
+        <h3>Discover &amp; Select</h3>
+        <p>Browse active listings by category, location, price, and availability. Pick your exact rental dates.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">2</span>
+        <h3>Submit Request</h3>
+        <p>RentIt calculates the exact duration and estimated price on the server and sends your request to the owner.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">3</span>
+        <h3>Owner Approval</h3>
+        <p>The owner reviews and approves your request after a real-time overlap check reserves those dates exclusively.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">4</span>
+        <h3>Handover &amp; Return</h3>
+        <p>Coordinate pickup directly, track the handover status, and close the loop when the item is returned.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="help-section" id="rental-help">
+  <div class="container">
+    <div class="help-heading">
+      <span class="marketplace-kicker">Clear answers, easy rentals</span>
+      <h2 class="section-title">Questions before you rent?</h2>
+      <p class="section-sub">A few quick details to help you book with confidence.</p>
+    </div>
+
+    <div class="faq-grid">
+      <details class="faq-item">
+        <summary>How do I request an item?</summary>
+        <p>Choose an item, select your start and end dates, then send a rental request. The owner reviews it before the dates are confirmed.</p>
+      </details>
+      <details class="faq-item">
+        <summary>How is the rental total calculated?</summary>
+        <p>RentIt calculates the estimate from the listing's rate and your selected dates. The end date is exclusive: Monday to Wednesday counts as two rental days.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Does RentIt process payments?</summary>
+        <p>No. RentIt does not process online payments. Review the listing and coordinate payment and pickup arrangements directly with the owner before the rental.</p>
+      </details>
+      <details class="faq-item">
+        <summary>When can I contact the owner?</summary>
+        <p>Owner contact details are shared after your request is approved, so you can coordinate the handover directly.</p>
+      </details>
+      <details class="faq-item">
+        <summary>What if someone else requests the same dates?</summary>
+        <p>When an owner approves a request, RentIt checks for date overlaps before confirming it. Approved rentals reserve those dates exclusively.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can I rent out my own items too?</summary>
+        <p>Yes. Create an Owner account to publish and manage your own listings.</p>
+      </details>
+    </div>
+
+    <div class="help-cta">
+      <span>Ready to find something useful?</span>
+      <a href="/listings" class="btn btn-primary btn-sm">Explore available rentals</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

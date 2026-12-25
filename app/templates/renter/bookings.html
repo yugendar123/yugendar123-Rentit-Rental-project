@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon_calendar, icon_clock, icon_check_circle, icon_swap, icon_search, icon_eye, icon_chart, icon_sparkles, icon_arrow_right %}
+{% from "components/_status_badge.html" import status_badge, booking_stepper %}
+{% block title %}My Bookings — RentIt{% endblock %}
+
+{% block content %}
+<div class="container section-block">
+  <div class="dash-hero renter-theme">
+    <div>
+      <span class="dash-hero-pill">
+        {{ icon_sparkles("icon icon-sm") }}
+        {{ counts.approved + counts.handed_over }} active rental{% if (counts.approved + counts.handed_over) != 1 %}s{% endif %} · {{ counts.pending }} awaiting approval
+      </span>
+      <h1>My Bookings &amp; Rentals</h1>
+      <p>Hello {{ current_user.full_name }} — track every request from submission through pickup and return.</p>
+    </div>
+    <div class="dash-hero-actions">
+      <a href="/profile" class="btn btn-hero-glass">My Profile</a>
+      <a href="/listings" class="btn btn-primary">{{ icon_search("icon icon-sm") }} Browse Listings</a>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card accent-navy">
+      <span class="kpi-icon navy">{{ icon_calendar("icon icon-lg") }}</span>
+      <div>
+        <div class="kpi-label">Total Requests</div>
+        <div class="kpi-value tabular">{{ counts.all }}</div>
+        <div class="kpi-meta">All-time rental history</div>
+      </div>
+    </div>
+    <div class="kpi-card accent-amber">
+      <span class="kpi-icon amber">{{ icon_clock("icon icon-lg") }}</span>
+      <div>
+        <div class="kpi-label">Pending Approval</div>
+        <div class="kpi-value tabular">{{ counts.pending }}</div>
+        <div class="kpi-meta">Awaiting owner decision</div>
+      </div>
+    </div>
+    <div class="kpi-card accent-sky">
+      <span class="kpi-icon sky">{{ icon_swap("icon icon-lg") }}</span>
+      <div>
+        <div class="kpi-label">Active / Approved</div>
+        <div class="kpi-value tabular">{{ counts.approved + counts.handed_over }}</div>
+        <div class="kpi-meta">Upcoming or currently rented</div>
+      </div>
+    </div>
+    <div class="kpi-card accent-green">
+      <span class="kpi-icon green">{{ icon_check_circle("icon icon-lg") }}</span>
+      <div>
+        <div class="kpi-label">Returned</div>
+        <div class="kpi-value tabular">{{ counts.returned }}</div>
+        <div class="kpi-meta">Completed rentals</div>
+      </div>
+    </div>
+  </div>
+
+  {% set total_r = counts.all if counts.all > 0 else 1 %}
+  <div class="analytics-grid">
+    <div class="spotlight-card">
+      <div class="flex-between">
+        <h2 class="card-title" style="margin-bottom: 0;">{% if spotlight_booking and spotlight_booking.status == 'handed_over' %}Currently Rented Item{% else %}Next Confirmed Pickup{% endif %}</h2>
+        {% if spotlight_booking %}{{ status_badge(spotlight_booking.status) }}{% endif %}
+      </div>
+
+      {% if spotlight_booking %}
+        <div class="spotlight-item">
+          <img src="{{ spotlight_booking.listing.image_url }}" alt="{{ spotlight_booking.listing.name }}">
+          <div>
+            <div class="fw-700" style="font-size: 1.08rem;">{{ spotlight_booking.listing.name }}</div>
+            <div class="text-sm text-muted tabular">{{ spotlight_booking.start_date | date_fmt }} → {{ spotlight_booking.end_date | date_fmt }} ({{ spotlight_booking.rental_duration }} days)</div>
+            <div class="text-sm text-terra fw-700 tabular mt-1">Est. Total: {{ spotlight_booking.total_price | currency }}</div>
+          </div>
+        </div>
+        {{ booking_stepper(spotlight_booking.status) }}
+        <div>
+          <a href="/renter/bookings/{{ spotlight_booking.id }}" class="btn btn-teal btn-sm">View Pickup &amp; Contact Details {{ icon_arrow_right("icon icon-sm") }}</a>
+        </div>
+      {% else %}
+        <p class="text-sm text-muted">You don't have an active or upcoming confirmed booking right now. Explore the marketplace to book your next item!</p>
+        <div>
+          <a href="/listings" class="btn btn-primary btn-sm">{{ icon_search("icon icon-sm") }} Discover Gear</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card card-compact">
+      <h2 class="card-title">{{ icon_chart("icon text-teal") }} Your Booking Breakdown</h2>
+      <div class="metric-bar-list">
+        <div class="metric-bar-row">
+          <div class="metric-bar-head"><span>Pending</span><span class="tabular text-muted">{{ counts.pending }}</span></div>
+          <div class="metric-track"><div class="metric-fill amber" style="width: {{ (counts.pending / total_r) * 100 }}%;"></div></div>
+        </div>
+        <div class="metric-bar-row">
+          <div class="metric-bar-head"><span>Approved</span><span class="tabular text-muted">{{ counts.approved }}</span></div>
+          <div class="metric-track"><div class="metric-fill teal" style="width: {{ (counts.approved / total_r) * 100 }}%;"></div></div>
+        </div>
+        <div class="metric-bar-row">
+          <div class="metric-bar-head"><span>Handed Over</span><span class="tabular text-muted">{{ counts.handed_over }}</span></div>
+          <div class="metric-track"><div class="metric-fill sky" style="width: {{ (counts.handed_over / total_r) * 100 }}%;"></div></div>
+        </div>
+        <div class="metric-bar-row">
+          <div class="metric-bar-head"><span>Returned</span><span class="tabular text-muted">{{ counts.returned }}</span></div>
+          <div class="metric-track"><div class="metric-fill green" style="width: {{ (counts.returned / total_r) * 100 }}%;"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tab-bar" aria-label="Filter bookings by status">
+    <a href="/renter/bookings" class="tab-link {% if not status_filter %}active{% endif %}">All <span class="tab-count">{{ counts.all }}</span></a>
+    <a href="/renter/bookings?status=pending" class="tab-link {% if status_filter == 'pending' %}active{% endif %}">Pending <span class="tab-count">{{ counts.pending }}</span></a>
+    <a href="/renter/bookings?status=approved" class="tab-link {% if status_filter == 'approved' %}active{% endif %}">Approved <span class="tab-count">{{ counts.approved }}</span></a>
+    <a href="/renter/bookings?status=handed_over" class="tab-link {% if status_filter == 'handed_over' %}active{% endif %}">Handed Over <span class="tab-count">{{ counts.handed_over }}</span></a>
+    <a href="/renter/bookings?status=returned" class="tab-link {% if status_filter == 'returned' %}active{% endif %}">Returned <span class="tab-count">{{ counts.returned }}</span></a>
+    <a href="/renter/bookings?status=rejected" class="tab-link {% if status_filter == 'rejected' %}active{% endif %}">Rejected <span class="tab-count">{{ counts.rejected }}</span></a>
+  </nav>
+
+  {% if bookings %}
+    <div class="table-card">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product</th>
+              <th>Owner</th>
+              <th>Dates</th>
+              <th>Duration</th>
+              <th>Est. Total</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bookings %}
+              <tr>
+                <td class="text-muted tabular">#{{ b.id }}</td>
+                <td>
+                  <div class="table-product">
+                    <img src="{{ b.listing.image_url }}" alt="{{ b.listing.name }}" class="table-thumb">
+                    <div>
+                      <a href="/listings/{{ b.listing.id }}" class="fw-700" style="color: var(--navy-900);">{{ b.listing.name }}</a>
+                      <div class="text-xs text-muted">{{ b.listing.location }} · {{ b.listing.category }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex-gap" style="gap: 8px;">
+                    <span class="avatar-circle owner">{{ b.listing.owner.initials }}</span>
+                    <span>{{ b.listing.owner.full_name }}</span>
+                  </div>
+                </td>
+                <td class="tabular">
+                  <div class="fw-700 text-sm">{{ b.start_date | date_fmt }}</div>
+                  <div class="text-xs text-muted">→ {{ b.end_date | date_fmt }}</div>
+                </td>
+                <td class="tabular">{{ b.rental_duration }} day{% if b.rental_duration != 1 %}s{% endif %}</td>
+                <td class="fw-700 tabular text-terra">{{ b.total_price | currency }}</td>
+                <td>{{ status_badge(b.status) }}</td>
+                <td>
+                  <a href="/renter/bookings/{{ b.id }}" class="btn btn-outline btn-sm">{{ icon_eye("icon icon-sm") }} Details</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon_calendar("icon icon-xl") }}</div>
+      <h3>No bookings {% if status_filter %}with status "{{ status_filter | status_label }}"{% else %}yet{% endif %}</h3>
+      <p>Discover items from local owners and request your preferred rental dates.</p>
+      <a href="/listings" class="btn btn-teal">Browse Listings</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "dashboard_base.html" %}
+{% from "components/_icons.html" import icon_check, icon_x, icon_swap, icon_check_circle, icon_eye, icon_user %}
+{% from "components/_status_badge.html" import status_badge %}
+{% block title %}Incoming Bookings — Owner Dashboard — RentIt{% endblock %}
+
+{% block sidebar_links %}{% include "owner/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="dashboard-topbar">
+  <div>
+    <h1>Booking Requests &amp; Rentals</h1>
+    <p>Approve or reject pending requests, record handovers, and close returned rentals.</p>
+  </div>
+</div>
+
+<nav class="tab-bar" aria-label="Filter incoming bookings">
+  <a href="/owner/bookings" class="tab-link {% if not status_filter %}active{% endif %}">All <span class="tab-count">{{ counts.all }}</span></a>
+  <a href="/owner/bookings?status=pending" class="tab-link {% if status_filter == 'pending' %}active{% endif %}">Pending <span class="tab-count">{{ counts.pending }}</span></a>
+  <a href="/owner/bookings?status=approved" class="tab-link {% if status_filter == 'approved' %}active{% endif %}">Approved <span class="tab-count">{{ counts.approved }}</span></a>
+  <a href="/owner/bookings?status=handed_over" class="tab-link {% if status_filter == 'handed_over' %}active{% endif %}">Handed Over <span class="tab-count">{{ counts.handed_over }}</span></a>
+  <a href="/owner/bookings?status=returned" class="tab-link {% if status_filter == 'returned' %}active{% endif %}">Returned <span class="tab-count">{{ counts.returned }}</span></a>
+  <a href="/owner/bookings?status=rejected" class="tab-link {% if status_filter == 'rejected' %}active{% endif %}">Rejected <span class="tab-count">{{ counts.rejected }}</span></a>
+</nav>
+
+<div class="table-card">
+  {% if bookings %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Renter</th>
+            <th>Dates</th>
+            <th>Duration</th>
+            <th>Est. Total</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td class="text-muted tabular">#{{ b.id }}</td>
+              <td>
+                <div class="table-product">
+                  <img src="{{ b.listing.image_url }}" alt="{{ b.listing.name }}" class="table-thumb">
+                  <a href="/owner/bookings/{{ b.id }}" class="fw-700" style="color: var(--navy-900);">{{ b.listing.name }}</a>
+                </div>
+              </td>
+              <td>
+                <span class="flex-gap" style="gap: 6px;">{{ icon_user("icon icon-sm text-muted") }} {{ b.renter.full_name }}</span>
+              </td>
+              <td class="tabular">
+                <div>{{ b.start_date | date_fmt }}</div>
+                <div class="text-xs text-muted">to {{ b.end_date | date_fmt }}</div>
+              </td>
+              <td class="tabular">{{ b.rental_duration }} day{% if b.rental_duration != 1 %}s{% endif %}</td>
+              <td class="fw-700 tabular">{{ b.total_price | currency }}</td>
+              <td>{{ status_badge(b.status) }}</td>
+              <td>
+                <div class="inline-actions">
+                  {% if b.can_approve %}
+                    <form method="post" action="/owner/bookings/{{ b.id }}/approve">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-primary btn-sm">{{ icon_check("icon icon-sm") }} Approve</button>
+                    </form>
+                    <form method="post" action="/owner/bookings/{{ b.id }}/reject">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-outline-danger btn-sm">{{ icon_x("icon icon-sm") }} Reject</button>
+                    </form>
+                  {% elif b.can_handover %}
+                    <form method="post" action="/owner/bookings/{{ b.id }}/handover">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-teal btn-sm">{{ icon_swap("icon icon-sm") }} Handover</button>
+                    </form>
+                  {% elif b.can_return %}
+                    <form method="post" action="/owner/bookings/{{ b.id }}/return">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-navy btn-sm">{{ icon_check_circle("icon icon-sm") }} Return</button>
+                    </form>
+                  {% endif %}
+                  <a href="/owner/bookings/{{ b.id }}" class="btn btn-outline btn-sm">{{ icon_eye("icon icon-sm") }} Review</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="padding: 44px 24px; text-align: center;">
+      <p class="text-muted">No bookings found for this filter.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% from "components/_icons.html" import icon_check_circle, icon_alert, icon_info %}
+{% if flashes %}
+<div class="flash-stack" role="status" aria-live="polite">
+  {% for f in flashes %}
+    <div class="alert alert-{{ f.category }}">
+      {% if f.category == 'success' %}
+        {{ icon_check_circle("icon") }}
+      {% elif f.category == 'error' or f.category == 'warning' %}
+        {{ icon_alert("icon") }}
+      {% else %}
+        {{ icon_info("icon") }}
+      {% endif %}
+      <span>{{ f.message }}</span>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

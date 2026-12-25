@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon_arrow_left, icon_pin, icon_tag, icon_calendar, icon_shield, icon_check_circle, icon_user, icon_edit %}
+{% from "components/_listing_card.html" import listing_card %}
+{% block title %}{{ listing.name }} — RentIt{% endblock %}
+
+{% block content %}
+<div class="container section-block">
+  <div class="breadcrumb">
+    <a href="/listings">{{ icon_arrow_left("icon icon-sm") }} Back to Listings</a>
+    <span>/</span>
+    <span>{{ listing.category }}</span>
+  </div>
+
+  {% if not listing.is_available_for_booking %}
+    <div class="alert alert-warning mb-3">
+      <strong>This listing is currently inactive or under moderation</strong> and is hidden from public discovery and new booking requests.
+    </div>
+  {% endif %}
+
+  <div class="detail-grid">
+    <div>
+      <div class="detail-image-box">
+        <img src="{{ listing.image_url }}" alt="{{ listing.name }}">
+      </div>
+
+      <div class="card">
+        <div class="listing-cat">{{ icon_tag("icon icon-sm") }} {{ listing.category }}</div>
+        <h1 style="font-size: 1.9rem;">{{ listing.name }}</h1>
+
+        <div class="meta-chips">
+          <span class="meta-chip">{{ icon_pin("icon icon-sm") }} {{ listing.location }}</span>
+          <span class="meta-chip">Condition: {{ listing.condition }}</span>
+          <span class="meta-chip">Units: {{ listing.quantity }}</span>
+          {% if booked_today %}
+            <span class="badge badge-pending">Booked Today</span>
+          {% else %}
+            <span class="badge badge-approved">Available Now</span>
+          {% endif %}
+        </div>
+
+        <h2 style="font-size: 1.12rem; margin: 18px 0 8px;">About this item</h2>
+        <p style="color: var(--text-secondary); white-space: pre-line;">{{ listing.description }}</p>
+
+        <div class="spec-list">
+          <div class="spec-item">
+            <small>Rental Rate</small>
+            <strong class="tabular">{{ listing.rental_rate | currency }} / {{ listing.rate_unit }}</strong>
+          </div>
+          <div class="spec-item">
+            <small>Pickup Area</small>
+            <strong>{{ listing.location }}</strong>
+          </div>
+          <div class="spec-item">
+            <small>Item Condition</small>
+            <strong>{{ listing.condition }}</strong>
+          </div>
+          <div class="spec-item">
+            <small>Date Policy</small>
+            <strong>Exclusive End-Date</strong>
+          </div>
+        </div>
+
+        {% if listing.included_accessories %}
+          <h2 style="font-size: 1.05rem; margin: 18px 0 6px;">Included Accessories</h2>
+          <p class="text-sm" style="color: var(--text-secondary);">{{ listing.included_accessories }}</p>
+        {% endif %}
+
+        {% if listing.pickup_notes %}
+          <div class="info-callout mt-3">
+            <strong>Pickup &amp; Care Notes:</strong> {{ listing.pickup_notes }}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <aside class="sticky-panel">
+      <div class="card">
+        <div class="price-hero tabular">
+          <strong>{{ listing.rental_rate | currency }}</strong>
+          <span>/ {{ listing.rate_unit }}</span>
+        </div>
+
+        <div class="flex-between mb-3" style="padding: 12px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-md);">
+          <div class="flex-gap">
+            <span class="avatar-circle owner">{{ listing.owner.initials }}</span>
+            <div>
+              <div class="fw-700" style="font-size: 0.93rem;">
+                {% if listing.owner.owner_profile and listing.owner.owner_profile.business_name %}
+                  {{ listing.owner.owner_profile.business_name }}
+                {% else %}
+                  {{ listing.owner.full_name }}
+                {% endif %}
+              </div>
+              <div class="text-xs text-muted">Listed by {{ listing.owner.full_name }}</div>
+            </div>
+          </div>
+          <span class="badge badge-approved">{{ icon_check_circle("icon icon-sm") }} Owner</span>
+        </div>
+
+        {% if is_owner %}
+          <div class="info-callout amber mb-3">
+            You own this listing. Owners cannot submit booking requests for their own items.
+          </div>
+          <a href="/owner/listings/{{ listing.id }}/edit" class="btn btn-navy btn-lg btn-block">{{ icon_edit("icon icon-sm") }} Edit Listing</a>
+          <a href="/owner/bookings" class="btn btn-outline btn-block mt-2">View Incoming Requests</a>
+        {% elif current_user and current_user.role == 'admin' %}
+          <div class="info-callout mb-3">
+            Signed in as Administrator. Use the Admin Console to moderate this listing.
+          </div>
+          <a href="/admin/listings" class="btn btn-navy btn-block">Manage in Admin Console</a>
+        {% elif current_user and current_user.role == 'renter' %}
+          {% if listing.is_available_for_booking %}
+            <a href="/listings/{{ listing.id }}/book" class="btn btn-primary btn-lg btn-block">{{ icon_calendar("icon") }} Request Rental Dates</a>
+          {% else %}
+            <button type="button" class="btn btn-outline btn-lg btn-block" disabled>Currently Unavailable</button>
+          {% endif %}
+        {% else %}
+          <a href="/login?next=/listings/{{ listing.id }}/book" class="btn btn-primary btn-lg btn-block">{{ icon_calendar("icon") }} Sign In to Request Dates</a>
+          <p class="text-xs text-muted mt-2" style="text-align: center;">
+            Don't have an account? <a href="/register?role=renter" class="fw-700">Register as a Renter</a>
+          </p>
+        {% endif %}
+
+        <div class="text-xs text-muted mt-3" style="display: flex; align-items: center; gap: 6px; justify-content: center;">
+          {{ icon_shield("icon icon-sm") }} No online payment charged on RentIt.
+        </div>
+      </div>
+
+      <div class="card card-compact">
+        <h2 class="card-title">{{ icon_calendar("icon") }} Reserved Date Ranges</h2>
+        {% if booked_ranges %}
+          <p class="text-xs text-muted mb-2">These confirmed dates are currently unavailable (end date is exclusive).</p>
+          <ul class="booked-range-list">
+            {% for b in booked_ranges %}
+              <li class="booked-range-item tabular">
+                <strong>{{ b.start_date | date_fmt }} → {{ b.end_date | date_fmt }}</strong>
+                <span class="badge badge-{{ b.status }}">{{ b.status_label }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-sm text-teal fw-700">Wide open! No upcoming confirmed bookings block this item.</p>
+        {% endif %}
+      </div>
+
+      <details class="accordion">
+        <summary>How is the rental price calculated?</summary>
+        <div class="accordion-body">
+          RentIt uses an <strong>exclusive end-date policy</strong>. Duration equals <code>(end_date − start_date)</code> days. Your estimated total is always computed on the server using the stored listing rate so it can never be tampered with.
+        </div>
+      </details>
+    </aside>
+  </div>
+
+  {% if related_listings %}
+    <section class="mt-4" style="padding-top: 28px; border-top: 1px solid var(--border);">
+      <h2 class="section-title mb-3">More Items You Might Like</h2>
+      <div class="listings-grid">
+        {% for item in related_listings %}
+          {{ listing_card(item, (), saved_listing_ids, current_user, csrf_token) }}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

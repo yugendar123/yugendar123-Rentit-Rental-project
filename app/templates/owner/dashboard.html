@@ -1,0 +1,234 @@
+{% extends "dashboard_base.html" %}
+{% from "components/_icons.html" import icon_plus, icon_box, icon_calendar, icon_swap, icon_check_circle, icon_check, icon_x, icon_eye, icon_chart, icon_external, icon_clock, icon_sparkles %}
+{% from "components/_status_badge.html" import status_badge %}
+{% block title %}Owner Dashboard — RentIt{% endblock %}
+
+{% block sidebar_links %}{% include "owner/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="dash-hero">
+  <div>
+    <span class="dash-hero-pill">
+      {{ icon_sparkles("icon icon-sm") }}
+      {% if counts.pending > 0 %}
+        {{ counts.pending }} pending request{% if counts.pending != 1 %}s{% endif %} awaiting your review
+      {% else %}
+        All caught up — zero pending decisions
+      {% endif %}
+    </span>
+    <h1>Welcome back, {{ current_user.full_name }}</h1>
+    <p>Monitor your rental storefront, approve requests with overlap checks, and track every handover and return.</p>
+  </div>
+  <div class="dash-hero-actions">
+    <a href="/listings" class="btn btn-hero-glass">{{ icon_external("icon icon-sm") }} Live Marketplace</a>
+    <a href="/owner/listings/create" class="btn btn-primary">{{ icon_plus("icon icon-sm") }} Add New Listing</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card accent-teal">
+    <span class="kpi-icon teal">{{ icon_box("icon icon-lg") }}</span>
+    <div>
+      <div class="kpi-label">Active Listings</div>
+      <div class="kpi-value tabular">{{ active_listings_count }}</div>
+      <div class="kpi-meta">Live of {{ total_listings_count }} total</div>
+    </div>
+  </div>
+  <div class="kpi-card accent-terra">
+    <span class="kpi-icon terra">{{ icon_calendar("icon icon-lg") }}</span>
+    <div>
+      <div class="kpi-label">Booking Requests</div>
+      <div class="kpi-value tabular">{{ counts.pending }}</div>
+      <div class="kpi-meta">Awaiting your action</div>
+    </div>
+  </div>
+  <div class="kpi-card accent-sky">
+    <span class="kpi-icon sky">{{ icon_swap("icon icon-lg") }}</span>
+    <div>
+      <div class="kpi-label">Ongoing Rentals</div>
+      <div class="kpi-value tabular">{{ counts.handed_over }}</div>
+      <div class="kpi-meta">Currently handed over</div>
+    </div>
+  </div>
+  <div class="kpi-card accent-green">
+    <span class="kpi-icon green">{{ icon_check_circle("icon icon-lg") }}</span>
+    <div>
+      <div class="kpi-label">Completed Rentals</div>
+      <div class="kpi-value tabular">{{ counts.returned }}</div>
+      <div class="kpi-meta">Successfully returned</div>
+    </div>
+  </div>
+</div>
+
+{% set total_b = counts.all if counts.all > 0 else 1 %}
+<div class="analytics-grid">
+  <div class="card card-compact">
+    <h2 class="card-title">{{ icon_chart("icon text-teal") }} Booking Pipeline Breakdown</h2>
+    <div class="metric-bar-list">
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Pending Review</span><span class="tabular text-muted">{{ counts.pending }} ({{ ((counts.pending / total_b) * 100) | round | int }}%)</span></div>
+        <div class="metric-track"><div class="metric-fill amber" style="width: {{ (counts.pending / total_b) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Approved (Awaiting Handover)</span><span class="tabular text-muted">{{ counts.approved }} ({{ ((counts.approved / total_b) * 100) | round | int }}%)</span></div>
+        <div class="metric-track"><div class="metric-fill teal" style="width: {{ (counts.approved / total_b) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Handed Over (Ongoing)</span><span class="tabular text-muted">{{ counts.handed_over }} ({{ ((counts.handed_over / total_b) * 100) | round | int }}%)</span></div>
+        <div class="metric-track"><div class="metric-fill sky" style="width: {{ (counts.handed_over / total_b) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Returned (Completed)</span><span class="tabular text-muted">{{ counts.returned }} ({{ ((counts.returned / total_b) * 100) | round | int }}%)</span></div>
+        <div class="metric-track"><div class="metric-fill green" style="width: {{ (counts.returned / total_b) * 100 }}%;"></div></div>
+      </div>
+      <div class="metric-bar-row">
+        <div class="metric-bar-head"><span>Rejected</span><span class="tabular text-muted">{{ counts.rejected }} ({{ ((counts.rejected / total_b) * 100) | round | int }}%)</span></div>
+        <div class="metric-track"><div class="metric-fill rose" style="width: {{ (counts.rejected / total_b) * 100 }}%;"></div></div>
+      </div>
+    </div>
+
+    <div class="value-highlight">
+      <span>Estimated Confirmed &amp; Completed Value (offline)</span>
+      <strong class="tabular">{{ est_value_completed | currency }}</strong>
+    </div>
+  </div>
+
+  <div class="spotlight-card terra">
+    <div class="flex-between">
+      <h2 class="card-title" style="margin-bottom: 0;">{{ icon_clock("icon text-terra") }} Action Queue</h2>
+      <a href="/owner/bookings?status=pending" class="text-xs fw-700 text-terra">View all →</a>
+    </div>
+
+    {% if action_needed %}
+      <div class="queue-list">
+        {% for b in action_needed %}
+          <div class="queue-item">
+            <div>
+              <div class="fw-700 text-sm">{{ b.listing.name }}</div>
+              <div class="text-xs text-muted tabular">{{ b.renter.full_name }} · {{ b.start_date | date_fmt }} – {{ b.end_date | date_fmt }}</div>
+            </div>
+            <a href="/owner/bookings/{{ b.id }}" class="btn btn-primary btn-sm">Review</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-muted">No pending booking requests right now.</p>
+    {% endif %}
+
+    {% if upcoming_handovers %}
+      <div style="border-top: 1px solid var(--border); padding-top: 12px;">
+        <div class="text-xs fw-700 text-muted mb-2">UPCOMING HANDOVERS</div>
+        <div class="queue-list">
+          {% for b in upcoming_handovers %}
+            <div class="queue-item">
+              <div>
+                <div class="fw-700 text-sm">{{ b.listing.name }}</div>
+                <div class="text-xs text-muted tabular">{{ b.renter.full_name }} · Pickup {{ b.start_date | date_fmt }}</div>
+              </div>
+              <a href="/owner/bookings/{{ b.id }}" class="btn btn-teal btn-sm">Handover</a>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<nav class="tab-bar" aria-label="Filter incoming bookings">
+  <a href="/owner" class="tab-link {% if not status_filter %}active{% endif %}">All Bookings <span class="tab-count">{{ counts.all }}</span></a>
+  <a href="/owner?status=pending" class="tab-link {% if status_filter == 'pending' %}active{% endif %}">Pending <span class="tab-count">{{ counts.pending }}</span></a>
+  <a href="/owner?status=approved" class="tab-link {% if status_filter == 'approved' %}active{% endif %}">Approved <span class="tab-count">{{ counts.approved }}</span></a>
+  <a href="/owner?status=handed_over" class="tab-link {% if status_filter == 'handed_over' %}active{% endif %}">Handed Over <span class="tab-count">{{ counts.handed_over }}</span></a>
+  <a href="/owner?status=returned" class="tab-link {% if status_filter == 'returned' %}active{% endif %}">Returned <span class="tab-count">{{ counts.returned }}</span></a>
+  <a href="/owner?status=rejected" class="tab-link {% if status_filter == 'rejected' %}active{% endif %}">Rejected <span class="tab-count">{{ counts.rejected }}</span></a>
+</nav>
+
+<div class="table-card">
+  <div class="table-card-header">
+    <h2 style="font-size: 1.08rem; display: flex; align-items: center; gap: 8px;">
+      {{ icon_calendar("icon text-teal") }} Booking Requests &amp; Rentals
+    </h2>
+    <a href="/owner/bookings" class="text-sm fw-700">Open full view →</a>
+  </div>
+
+  {% if bookings %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Renter</th>
+            <th>Rental Dates</th>
+            <th>Duration</th>
+            <th>Est. Total</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td class="text-muted tabular">#{{ b.id }}</td>
+              <td>
+                <div class="table-product">
+                  <img src="{{ b.listing.image_url }}" alt="{{ b.listing.name }}" class="table-thumb">
+                  <div>
+                    <a href="/owner/bookings/{{ b.id }}" class="fw-700" style="color: var(--navy-900);">{{ b.listing.name }}</a>
+                    <div class="text-xs text-muted">{{ b.listing.category }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex-gap" style="gap: 8px;">
+                  <span class="avatar-circle renter">{{ b.renter.initials }}</span>
+                  <span>{{ b.renter.full_name }}</span>
+                </div>
+              </td>
+              <td class="tabular">
+                <div class="fw-700 text-sm">{{ b.start_date | date_fmt }}</div>
+                <div class="text-xs text-muted">→ {{ b.end_date | date_fmt }}</div>
+              </td>
+              <td class="tabular">{{ b.rental_duration }} day{% if b.rental_duration != 1 %}s{% endif %}</td>
+              <td class="fw-700 tabular text-terra">{{ b.total_price | currency }}</td>
+              <td>{{ status_badge(b.status) }}</td>
+              <td>
+                <div class="inline-actions">
+                  {% if b.can_approve %}
+                    <form method="post" action="/owner/bookings/{{ b.id }}/approve">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-primary btn-sm">{{ icon_check("icon icon-sm") }} Approve</button>
+                    </form>
+                    <form method="post" action="/owner/bookings/{{ b.id }}/reject">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-outline-danger btn-sm">{{ icon_x("icon icon-sm") }} Reject</button>
+                    </form>
+                  {% elif b.can_handover %}
+                    <form method="post" action="/owner/bookings/{{ b.id }}/handover">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-teal btn-sm">{{ icon_swap("icon icon-sm") }} Handover</button>
+                    </form>
+                  {% elif b.can_return %}
+                    <form method="post" action="/owner/bookings/{{ b.id }}/return">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-navy btn-sm">{{ icon_check_circle("icon icon-sm") }} Return</button>
+                    </form>
+                  {% endif %}
+                  <a href="/owner/bookings/{{ b.id }}" class="btn btn-outline btn-sm">{{ icon_eye("icon icon-sm") }} Details</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="padding: 44px 24px; text-align: center;">
+      <p class="text-muted mb-2">No booking requests {% if status_filter %}matching "{{ status_filter | status_label }}"{% else %}yet{% endif %}.</p>
+      {% if total_listings_count == 0 %}
+        <a href="/owner/listings/create" class="btn btn-primary btn-sm">{{ icon_plus("icon icon-sm") }} Publish Your First Listing</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

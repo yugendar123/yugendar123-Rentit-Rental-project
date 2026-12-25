@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon_check_circle, icon_alert, icon_mail, icon_lock, icon_shield, icon_key, icon_sparkles, icon_chevron_down, icon_arrow_right %}
+{% block title %}Log In — RentIt{% endblock %}
+
+{% block content %}
+<section class="auth-section-v2">
+  <div class="container">
+    <div class="auth-shell">
+      <div class="auth-showcase">
+        <span class="auth-orb orb-1" aria-hidden="true"></span>
+        <span class="auth-orb orb-2" aria-hidden="true"></span>
+
+        <div>
+          <span class="auth-kicker">{{ icon_sparkles("icon icon-sm") }} RentIt Marketplace</span>
+          <h2>Sign in to manage every rental, handover, and return.</h2>
+          <p class="auth-showcase-sub">
+            One cohesive workspace for Renters, Owners, and Administrators — with server-verified pricing, overlap-protected approvals, and zero client-side clutter.
+          </p>
+
+          <div class="auth-glass-stats">
+            <div class="auth-glass-stat">
+              <strong class="tabular">100%</strong>
+              <span>Overlap-Safe Approvals</span>
+            </div>
+            <div class="auth-glass-stat">
+              <strong class="tabular">4-Stage</strong>
+              <span>Lifecycle Tracking</span>
+            </div>
+            <div class="auth-glass-stat">
+              <strong class="tabular">₹0</strong>
+              <span>Online Fee Charged</span>
+            </div>
+          </div>
+
+          <ul class="auth-features" style="margin: 18px 0 12px;">
+            <li>{{ icon_check_circle("icon icon-sm") }} <span>Server-side opaque sessions with CSRF-protected POST forms</span></li>
+            <li>{{ icon_check_circle("icon icon-sm") }} <span>Role-aware dashboards separated for Owner, Renter &amp; Admin</span></li>
+            <li>{{ icon_check_circle("icon icon-sm") }} <span>Switch between Classic Light &amp; Midnight themes anytime</span></li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="auth-feature-card">
+            <img src="/static/images/canon-eos-90d.jpg" alt="Featured Canon EOS 90D DSLR">
+            <div>
+              <strong>Canon EOS 90D DSLR</strong>
+              <small>Verified Owner Listing · ₹1,200 / day</small>
+            </div>
+          </div>
+          <div class="auth-role-legend">
+            <span class="auth-role-pill">Owner Portal</span>
+            <span class="auth-role-pill">Renter Requests</span>
+            <span class="auth-role-pill">Admin Oversight</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-form-pane">
+        <div class="mb-3">
+          <h1 class="mb-1">Welcome back</h1>
+          <p class="text-muted text-sm">Enter your credentials to access your RentIt dashboard.</p>
+        </div>
+
+        {% if error_message %}
+          <div class="alert alert-error mb-3" role="alert">
+            {{ icon_alert("icon") }}
+            <span>{{ error_message }}</span>
+          </div>
+        {% endif %}
+
+        <form method="post" action="/login" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="next" value="{{ form_values.next or '' }}">
+
+          <div class="form-group">
+            <label for="email" class="form-label">Email address<span class="required-mark">*</span></label>
+            <div class="input-icon-wrap">
+              <span class="input-leading-icon">{{ icon_mail("icon icon-sm") }}</span>
+              <input type="email" id="email" name="email" class="form-control" value="{{ form_values.email or '' }}" placeholder="you@example.com" required autocomplete="email">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="password" class="form-label">Password<span class="required-mark">*</span></label>
+            <div class="input-icon-wrap">
+              <span class="input-leading-icon">{{ icon_lock("icon icon-sm") }}</span>
+              <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block mt-2">
+            Sign In to Dashboard {{ icon_arrow_right("icon icon-sm") }}
+          </button>
+        </form>
+
+        <details class="demo-details" open>
+          <summary>
+            <span class="flex-gap" style="gap: 7px;">{{ icon_key("icon icon-sm text-terra") }} Demo Evaluation Accounts</span>
+            {{ icon_chevron_down("icon icon-sm text-muted") }}
+          </summary>
+          <div class="demo-grid">
+            <div class="demo-row">
+              <span class="badge badge-role owner">Owner</span>
+              <code>owner@rentit.local</code>
+              <code>Owner@12345</code>
+            </div>
+            <div class="demo-row">
+              <span class="badge badge-role renter">Renter</span>
+              <code>renter@rentit.local</code>
+              <code>Renter@12345</code>
+            </div>
+            <div class="demo-row">
+              <span class="badge badge-role admin">Admin</span>
+              <code>admin@rentit.local</code>
+              <code>Admin@12345</code>
+            </div>
+          </div>
+        </details>
+
+        <p class="text-sm text-muted mt-3" style="text-align: center;">
+          New to RentIt? <a href="/register" class="fw-700 text-terra">Create a free account</a>
+        </p>
+
+        <div class="auth-security-strip">
+          <span>{{ icon_shield("icon icon-sm text-teal") }} HttpOnly Session</span>
+          <span>{{ icon_lock("icon icon-sm text-teal") }} bcrypt Hashed</span>
+          <span>{{ icon_check_circle("icon icon-sm text-teal") }} CSRF Protected</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon_heart, icon_search %}
+{% from "components/_listing_card.html" import listing_card %}
+{% block title %}Saved Items — RentIt{% endblock %}
+
+{% block content %}
+<div class="container section-block wishlist-page">
+  <div class="section-header">
+    <div>
+      <span class="marketplace-kicker">{{ icon_heart("icon icon-sm") }} Your shortlist</span>
+      <h1 class="section-title">Saved items</h1>
+      <p class="section-sub">Keep the rentals you like together and come back when you're ready.</p>
+    </div>
+    <span class="results-count tabular">{{ listings | length }} saved</span>
+  </div>
+
+  {% if listings %}
+    <div class="listings-grid">
+      {% for item in listings %}
+        {{ listing_card(item, booked_today_ids, saved_listing_ids, current_user, csrf_token) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state wishlist-empty">
+      <div class="empty-icon">{{ icon_heart("icon icon-xl") }}</div>
+      <h2>Your saved list is ready for ideas</h2>
+      <p>Save a listing you like and it will be waiting here when you need it.</p>
+      <a href="/listings" class="btn btn-primary">{{ icon_search("icon icon-sm") }} Explore rentals</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

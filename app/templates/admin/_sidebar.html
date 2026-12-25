@@ -1,0 +1,15 @@
+{% from "components/_icons.html" import icon_shield, icon_users, icon_box, icon_calendar %}
+<a href="/admin" class="sidebar-link {% if sidebar_active == 'dashboard' %}active{% endif %}">
+  {{ icon_shield("icon") }} Overview
+</a>
+<a href="/admin/users" class="sidebar-link {% if sidebar_active == 'users' %}active{% endif %}">
+  {{ icon_users("icon") }} Users
+  {% if metrics %}<span class="sidebar-badge">{{ metrics.total_users }}</span>{% endif %}
+</a>
+<a href="/admin/listings" class="sidebar-link {% if sidebar_active == 'listings' %}active{% endif %}">
+  {{ icon_box("icon") }} Listings
+  {% if metrics and metrics.flagged_listings > 0 %}<span class="sidebar-badge">{{ metrics.flagged_listings }}</span>{% endif %}
+</a>
+<a href="/admin/bookings" class="sidebar-link {% if sidebar_active == 'bookings' %}active{% endif %}">
+  {{ icon_calendar("icon") }} All Bookings
+</a>
