@@ -210,4 +210,4 @@ Test coverage includes:
 - **SQL Injection Defense:** 100% SQLAlchemy ORM parameterized queries.
 - **Privacy:** Password hashes are never sent to templates; contact details are revealed only after booking approval.
 - **Upload Safety:** Extension allowlist + MIME check + Pillow binary verification + UUID renaming + resolved directory check.
-- **securethiing
+- **secure operation:** Allows only the secure connections
